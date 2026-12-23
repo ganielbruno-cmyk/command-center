@@ -258,12 +258,6 @@
     tw: 0.6 + rand() * 1.6, a: 0.07 + rand() * 0.16,
   }));
 
-  const bgPtr = { tx: 0, ty: 0, x: 0, y: 0 };
-  window.addEventListener('pointermove', (e) => {
-    bgPtr.tx = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
-    bgPtr.ty = (e.clientY / Math.max(1, window.innerHeight)) * 2 - 1;
-  }, { passive: true });
-
   function bgResize() {
     const st = $('#stage').getBoundingClientRect();
     const s = st.width / SW || 1;
@@ -284,16 +278,22 @@
     if (!bgReady) return;
 
     const W = bgImg.naturalWidth, H = bgImg.naturalHeight;
-    const ease = bgCalm ? 0 : Math.min(1, dt * 2.4);
-    bgPtr.x += (bgPtr.tx - bgPtr.x) * ease;
-    bgPtr.y += (bgPtr.ty - bgPtr.y) * ease;
 
-    /* cover fit + slow camera drift + pointer parallax */
-    const zoom = 1.085 + (bgCalm ? 0 : Math.sin(t * 0.085) * 0.007);
-    const sc = Math.max(SW / W, SH / H) * zoom;
+    /* Fit the whole photo in the stage (no crop). Any free strip is filled
+       by stretching the nearest edge of the photo, so the scene always
+       reaches every edge of the window. */
+    const sc = Math.min(SW / W, SH / H);
     const dw = W * sc, dh = H * sc;
-    const dx = (SW - dw) / 2 - bgPtr.x * 14 - (bgCalm ? 0 : Math.sin(t * 0.05) * 5);
-    const dy = (SH - dh) / 2 - bgPtr.y * 9 - (bgCalm ? 0 : Math.cos(t * 0.043) * 3);
+    const dx = (SW - dw) / 2, dy = (SH - dh) / 2;
+    const eb = 6; /* edge strip height in photo px */
+    if (dy > 0.5) {
+      ctx.drawImage(bgImg, 0, 0, W, eb, 0, -1, SW, dy + 2);
+      ctx.drawImage(bgImg, 0, H - eb, W, eb, 0, dy + dh - 1, SW, SH - (dy + dh) + 2);
+    }
+    if (dx > 0.5) {
+      ctx.drawImage(bgImg, 0, 0, eb, H, -1, 0, dx + 2, SH);
+      ctx.drawImage(bgImg, W - eb, 0, eb, H, dx + dw - 1, 0, SW - (dx + dw) + 2, SH);
+    }
     ctx.drawImage(bgImg, dx, dy, dw, dh);
 
     const ux = (W / REF_W) * sc, uy = (H / REF_H) * sc;
