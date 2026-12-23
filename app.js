@@ -96,7 +96,8 @@
     bot: 'jervus',
     personality: 'calm',
     clock24: false,
-    chat: [],
+    sessions: [],
+    sessionId: null,
     coin: 1250,
     coinClaimed: false,
     leftOff: false,
@@ -1516,6 +1517,7 @@
     'close-pane': () => closePane(),
     'focus-ask': () => { closePane(); $('#askInput').focus(); },
     'core-back': () => closeCore(),
+    'core-new': () => coreNewChat(),
 
     orb: () => {
       orbExcite(0.75);
@@ -1788,6 +1790,9 @@
   const coreView = $('#coreView');
   const coreEl = {
     side: coreView.querySelector('.chat-side'),
+    jarvisSlot: $('#jarvisSlot'),
+    histList: $('#histList'),
+    chatTitle: $('#chatTitle'),
     stage: $('#coreStage'),
     canvas: $('#coreCanvas'),
     list: $('#chatList'),
@@ -1796,6 +1801,101 @@
   };
   let coreOpen = false, coreArmed = false, coreBusy = false, launching = false;
   const coreSleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  /* --- chat history store: conversations saved in localStorage --- */
+  const CHAT_KEY = 'cm-chat-v1';
+
+  function chatSave() {
+    try { localStorage.setItem(CHAT_KEY, JSON.stringify({ sessions: state.sessions, sessionId: state.sessionId })); } catch (err) { /* storage off */ }
+  }
+
+  function chatLoad() {
+    try {
+      const d = JSON.parse(localStorage.getItem(CHAT_KEY) || 'null');
+      if (d && Array.isArray(d.sessions)) {
+        state.sessions = d.sessions.filter((s) => s && typeof s.id === 'string' && Array.isArray(s.msgs));
+        state.sessionId = typeof d.sessionId === 'string' ? d.sessionId : null;
+      }
+    } catch (err) { /* storage off */ }
+  }
+
+  function chatTitleOf(text) {
+    const t = String(text || '').replace(/\s+/g, ' ').trim();
+    return t.length > 42 ? t.slice(0, 41) + '…' : (t || 'New chat');
+  }
+
+  function chatNew() {
+    const s = { id: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title: 'New chat', at: Date.now(), msgs: [] };
+    state.sessions.unshift(s);
+    if (state.sessions.length > 40) state.sessions.length = 40;
+    state.sessionId = s.id;
+    return s;
+  }
+
+  function chatCur() {
+    const s = state.sessions.find((x) => x.id === state.sessionId);
+    return s || chatNew();
+  }
+
+  function chatStamp(at) {
+    const d = new Date(at || Date.now());
+    const now = new Date();
+    const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    if (d.toDateString() === now.toDateString()) return 'Today · ' + time;
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' · ' + time;
+  }
+
+  /* First open: add a few sample past chats, so the history bar is not empty. */
+  function chatSeed() {
+    chatLoad();
+    if (state.sessions.length) return;
+    const samples = [
+      ['Plan my week around the lodge bookings', 3],
+      ['Write a short promo for the lake tour', 27],
+      ['Summarize the Winter Escape campaign', 52],
+    ];
+    samples.forEach(([q, hrs]) => {
+      const at = Date.now() - hrs * 3600 * 1000;
+      state.sessions.push({
+        id: 'seed-' + hrs, title: chatTitleOf(q), at,
+        msgs: [
+          { who: 'user', text: q, at },
+          { who: 'bot', text: replyFor(q), at: at + 1500 },
+        ],
+      });
+    });
+    state.sessionId = null;
+    chatSave();
+  }
+  chatSeed();
+
+  function coreRenderSidebar() {
+    const list = coreEl.histList;
+    list.innerHTML = '';
+    if (!state.sessions.length) {
+      const e = document.createElement('div');
+      e.className = 'hist-empty';
+      e.textContent = 'No saved chats yet. Send a message to start one.';
+      list.appendChild(e);
+      return;
+    }
+    state.sessions.forEach((s) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'hist-item' + (s.id === state.sessionId ? ' active' : '');
+      b.dataset.session = s.id;
+      b.setAttribute('aria-current', s.id === state.sessionId ? 'true' : 'false');
+      const t = document.createElement('b');
+      const first = s.msgs.find((m) => m.who === 'user');
+      t.textContent = (s.title && s.title !== 'New chat') ? s.title : chatTitleOf(first && first.text);
+      const m = document.createElement('span');
+      const n = s.msgs.length;
+      m.textContent = chatStamp(s.at) + ' · ' + n + (n === 1 ? ' message' : ' messages');
+      b.appendChild(t);
+      b.appendChild(m);
+      list.appendChild(b);
+    });
+  }
 
   /* Build the WebGL core one time, on the first launch. */
   function corePrepare() {
@@ -1811,9 +1911,17 @@
 
   function coreScroll() { coreEl.list.scrollTop = coreEl.list.scrollHeight; }
 
-  function coreAppend(who, text, at, save = true) {
-    if (save) state.chat.push({ who, text, at });
-    if (state.chat.length > 200) state.chat.splice(0, state.chat.length - 200);
+  function coreAppend(who, text, at, save = true, session = null) {
+    const s = session || chatCur();
+    if (save) {
+      s.msgs.push({ who, text, at });
+      if (s.msgs.length > 200) s.msgs.splice(0, s.msgs.length - 200);
+      s.at = Date.now();
+      if (who === 'user' && (!s.title || s.title === 'New chat')) s.title = chatTitleOf(text);
+      chatSave();
+      coreRenderSidebar();
+      coreEl.chatTitle.textContent = (s.title && s.title !== 'New chat') ? s.title : 'ONGOING CONVERSATION';
+    }
     const d = document.createElement('div');
     d.className = 'msg ' + who;
     const time = new Date(at || Date.now()).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
@@ -1824,12 +1932,40 @@
   }
 
   function coreRenderHistory() {
+    const s = chatCur();
     coreEl.list.innerHTML = '';
-    if (!state.chat.length) {
-      state.chat.push({ who: 'bot', text: 'Neural link online. The particle core is listening.', at: Date.now() });
+    if (!s.msgs.length) {
+      s.msgs.push({ who: 'bot', text: 'Neural link online. The particle core is listening.', at: Date.now() });
+      s.at = Date.now();
+      chatSave();
     }
-    state.chat.forEach((m) => coreAppend(m.who, m.text, m.at, false));
+    coreEl.chatTitle.textContent = (s.title && s.title !== 'New chat') ? s.title : 'ONGOING CONVERSATION';
+    s.msgs.forEach((m) => coreAppend(m.who, m.text, m.at, false, s));
+    coreRenderSidebar();
     coreScroll();
+  }
+
+  /* Open a saved conversation from the history bar. */
+  function coreLoadSession(id) {
+    const s = state.sessions.find((x) => x.id === id);
+    if (!s || id === state.sessionId) return;
+    state.sessionId = id;
+    chatSave();
+    coreRenderHistory();
+    blip(720, .05, .03);
+    if (coreOpen && !coreBusy) { coreStatus('Core online'); coreSetState('idle'); }
+  }
+
+  function coreNewChat() {
+    if (coreBusy) { toast('Wait for the reply first.'); return; }
+    chatNew();
+    chatSave();
+    coreRenderHistory();
+    coreStatus('Core online');
+    if (coreOpen) coreSetState('idle');
+    blip(920, .06, .03);
+    const input = $('#askInput');
+    if (input) input.focus({ preventScroll: true });
   }
 
   function coreStatus(text, cls = '') {
@@ -1848,7 +1984,8 @@
     if (!msg) { input.focus(); return; }
     if (coreBusy) { input.focus(); return; }
     coreBusy = true;
-    coreAppend('user', msg, Date.now());
+    const s = chatCur();
+    coreAppend('user', msg, Date.now(), true, s);
     state.log.push({ who: 'user', text: msg, at: Date.now() });
     coreStatus('Thinking…', 'think');
     coreSetState('thinking');
@@ -1858,7 +1995,15 @@
     setTimeout(() => {
       const reply = replyFor(msg);
       state.log.push({ who: 'bot', text: reply, at: Date.now() });
-      coreAppend('bot', reply, Date.now());
+      if (state.sessionId === s.id) {
+        coreAppend('bot', reply, Date.now(), true, s);
+      } else {
+        /* the user moved to another chat while this reply was pending */
+        s.msgs.push({ who: 'bot', text: reply, at: Date.now() });
+        s.at = Date.now();
+        chatSave();
+        coreRenderSidebar();
+      }
       setSay(reply, '', 6500);
       blip(1320, .09, .03);
       coreSetState('responding');
@@ -1992,32 +2137,32 @@
     setTimeout(() => spark(cx, cy, reduce ? 0 : 26, 1.5), 60);
     auraEl.style.opacity = '0';
 
-    const sideR = toStageRect(coreEl.side);
-    const tx = (sideR.x + sideR.w + SW) / 2, ty = SH / 2;
+    /* the orb flies into the 3D Jarvis bar and stays alive there */
+    const sideR = toStageRect(coreEl.jarvisSlot);
+    const tx = sideR.x + sideR.w / 2, ty = sideR.y + sideR.h / 2;
     const odx = tx - cx, ody = ty - cy;
-    const oscale = (SH * 0.72) / oc.w;
+    const oscale = Math.min(sideR.w, sideR.h) / oc.w;
     let orbAnim = null;
     if (!reduce) {
       orbAnim = orbEl.animate([
         { transform: 'translate(-50%,-50%) translate(0,0) scale(1)', opacity: 1 },
         { offset: 0.5, transform: `translate(-50%,-50%) translate(${(odx * 0.5).toFixed(1)}px, ${(ody * 0.5 - 24).toFixed(1)}px) scale(${(1 + (oscale - 1) * 0.35).toFixed(3)})`, opacity: 1 },
-        { transform: `translate(-50%,-50%) translate(${odx.toFixed(1)}px, ${(ody - 18).toFixed(1)}px) scale(${(oscale * 0.86).toFixed(3)})`, opacity: 1 },
+        { transform: `translate(-50%,-50%) translate(${odx.toFixed(1)}px, ${ody.toFixed(1)}px) scale(${oscale.toFixed(3)})`, opacity: 1 },
       ], { duration: 760, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' });
     }
 
-    /* 4. land: hand over to the WebGL core, drop the chat bar into its slot */
+    /* 4. land: start the WebGL core, drop the chat bar into its slot, park the orb in the Jarvis bar */
     await coreSleep(reduce ? 120 : 760);
     flash();
     coreEl.canvas.classList.add('live');
     if (window.CoreFX && window.CoreFX.ready) window.CoreFX.setActive(true);
-    const orbFade = orbEl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: reduce ? 100 : 340, easing: 'ease-out', fill: 'forwards' });
     if (askAnim) await askAnim.finished.catch(() => {});
     coreEl.slot.appendChild(askEl);
     if (askAnim) askAnim.cancel();
+    coreEl.jarvisSlot.appendChild(orbEl);
+    if (orbAnim) orbAnim.cancel();
     await coreSleep(reduce ? 40 : 360);
 
-    orbFade.cancel();
-    if (orbAnim) orbAnim.cancel();
     flyAnims.forEach((a) => a.cancel());
     parts.forEach(({ el }) => { el.style.pointerEvents = ''; });
     stageEl.classList.remove('core-fly');
@@ -2044,6 +2189,10 @@
     const askEl = $('#ask');
     const modesEl = $('.modes');
     if (modesEl) $('#stage').insertBefore(askEl, modesEl);
+    /* bring the orb home from the 3D Jarvis bar */
+    const orbEl = $('#orb'), sayEl = $('.orb-say');
+    if (orbEl && sayEl) $('#stage').insertBefore(orbEl, sayEl);
+    else if (orbEl) $('#stage').appendChild(orbEl);
     const input = $('#askInput');
     input.disabled = false;
     input.value = '';
@@ -2137,6 +2286,11 @@
     if (coreOpen) { closeCore(); return; }
     if (menuOpen) { closeMenu(); return; }
     if (paneKey) { closePane(); return; }
+  });
+
+  coreEl.histList.addEventListener('click', (e) => {
+    const t = e.target instanceof Element ? e.target.closest('[data-session]') : null;
+    if (t) coreLoadSession(t.dataset.session);
   });
 
   $('#ask').addEventListener('submit', (e) => {

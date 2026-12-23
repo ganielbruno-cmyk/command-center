@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Team Alpha · Command Center</title>
   <link rel="stylesheet" href="assets/fonts/fonts.css">
-  <link rel="stylesheet" href="styles.css?v=9">
+  <link rel="stylesheet" href="styles.css?v=10">
 </head>
 <body>
 <div id="fit">
@@ -139,17 +139,32 @@
     <!-- effects layer: sparks and flashes during the launch sequence -->
     <div id="fxLayer" aria-hidden="true"></div>
 
-    <!-- AI core view: chat history + Jervus particle core -->
+    <!-- AI core view: history bar, 3D Jarvis bar, current chat, particle core -->
     <section id="coreView" class="core-view pre" hidden aria-label="Jervus neural core">
-      <aside class="chat-side">
-        <header class="cs-head">
+      <aside class="hist-side" aria-label="Chat history">
+        <header class="hs-head">
           <button class="cs-back" type="button" data-action="core-back" aria-label="Back to dashboard">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
             <span>Dashboard</span>
           </button>
-          <div class="cs-title"><b>CHAT HISTORY</b><span>JERVUS · NEURAL LINK</span></div>
+          <div class="cs-title"><b>CHAT HISTORY</b><span>SAVED CONVERSATIONS</span></div>
+          <button class="hs-new" type="button" data-action="core-new" title="Start a new conversation">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            <span>NEW CHAT</span>
+          </button>
         </header>
-        <div class="cs-list" id="chatList" role="log" aria-live="polite" aria-label="Chat history"></div>
+        <div class="hs-list" id="histList" aria-label="Past conversations"></div>
+      </aside>
+      <aside class="jarvis-side" aria-label="3D Jervus">
+        <header class="js-head"><b>3D JARVIS</b><span>LIVE SPHERE</span></header>
+        <div class="jarvis-slot" id="jarvisSlot"></div>
+        <div class="js-foot"><span class="dot"></span><span>Jervus online</span></div>
+      </aside>
+      <aside class="chat-side" aria-label="Current conversation">
+        <header class="cs-head">
+          <div class="cs-title"><b>CURRENT CHAT</b><span id="chatTitle">ONGOING CONVERSATION</span></div>
+        </header>
+        <div class="cs-list" id="chatList" role="log" aria-live="polite" aria-label="Current conversation"></div>
         <div class="cs-foot">
           <div class="cs-status"><span class="dot"></span><span id="coreStatus">Core online</span></div>
           <div class="chat-slot" id="chatInputSlot"></div>
@@ -201,7 +216,7 @@
     </div>
   </div>
 </div>
-<script src="app.js?v=10"></script>
+<script src="app.js?v=11"></script>
 <script type="module" src="core.js?v=5"></script>
 </body>
 </html>
