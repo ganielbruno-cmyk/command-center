@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Team Alpha · Command Center</title>
   <link rel="stylesheet" href="assets/fonts/fonts.css">
-  <link rel="stylesheet" href="styles.css?v=10">
+  <link rel="stylesheet" href="styles.css?v=12">
 </head>
 <body>
 <div id="fit">
@@ -139,46 +139,79 @@
     <!-- effects layer: sparks and flashes during the launch sequence -->
     <div id="fxLayer" aria-hidden="true"></div>
 
-    <!-- AI core view: history bar, 3D Jarvis bar, current chat, particle core -->
+    <!-- AI core view: transcript (left), 3D core (middle), system panel (right), ask bar (bottom) -->
     <section id="coreView" class="core-view pre" hidden aria-label="Jervus neural core">
-      <aside class="hist-side" aria-label="Chat history">
-        <header class="hs-head">
-          <button class="cs-back" type="button" data-action="core-back" aria-label="Back to dashboard">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
-            <span>Dashboard</span>
-          </button>
-          <div class="cs-title"><b>CHAT HISTORY</b><span>SAVED CONVERSATIONS</span></div>
-          <button class="hs-new" type="button" data-action="core-new" title="Start a new conversation">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-            <span>NEW CHAT</span>
-          </button>
-        </header>
-        <div class="hs-list" id="histList" aria-label="Past conversations"></div>
-      </aside>
-      <aside class="jarvis-side" aria-label="3D Jervus">
-        <header class="js-head"><b>3D JARVIS</b><span>LIVE SPHERE</span></header>
-        <div class="jarvis-slot" id="jarvisSlot"></div>
-        <div class="js-foot"><span class="dot"></span><span>Jervus online</span></div>
-      </aside>
-      <aside class="chat-side" aria-label="Current conversation">
-        <header class="cs-head">
-          <div class="cs-title"><b>CURRENT CHAT</b><span id="chatTitle">ONGOING CONVERSATION</span></div>
-        </header>
-        <div class="cs-list" id="chatList" role="log" aria-live="polite" aria-label="Current conversation"></div>
-        <div class="cs-foot">
-          <div class="cs-status"><span class="dot"></span><span id="coreStatus">Core online</span></div>
-          <div class="chat-slot" id="chatInputSlot"></div>
+      <header class="cv-top">
+        <div class="cv-brand">
+          <h2 aria-label="Jervus">J·E·R·V·U·S</h2>
+          <p><span class="cv-dot" aria-hidden="true"></span>NEURAL INTERFACE · <b>ONLINE</b></p>
+          <i>Team Alpha v2.35 · local GPU core</i>
         </div>
-      </aside>
-      <div class="core-stage" id="coreStage">
-        <canvas id="coreCanvas" aria-hidden="true"></canvas>
-        <div class="core-fallback" id="coreFallback" aria-hidden="true"></div>
-        <div class="core-hud" aria-hidden="true">
-          <span class="ch-tl">JERVUS · PARTICLE CORE</span>
-          <span class="ch-tr">v2.35</span>
-          <span class="ch-bl">NEURAL LINK ACTIVE</span>
-          <span class="ch-br">LAKE SHORE · MN</span>
+        <div class="cv-clock">
+          <b id="coreClock">2:02 PM</b>
+          <i id="coreDate">WED · DEC 23</i>
         </div>
+        <div class="cv-tools">
+          <button class="cv-btn" type="button" data-action="core-back" title="Back to dashboard" aria-label="Back to dashboard">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg>
+          </button>
+          <button class="cv-btn" type="button" data-action="core-new" title="Start a new chat" aria-label="Start a new chat">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+          <button class="cv-btn x" type="button" data-action="core-back" title="Close the core" aria-label="Close the core">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="cv-main">
+        <aside class="hist-side" aria-label="Transcript and saved chats">
+          <header class="hs-head">
+            <div class="hs-row">
+              <b class="hs-kicker">TRANSCRIPT</b>
+              <i class="hs-dot" aria-hidden="true"></i>
+              <button class="hs-new" type="button" data-action="core-new" title="Start a new conversation">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                <span>NEW CHAT</span>
+              </button>
+            </div>
+            <span class="hs-sub" id="chatTitle">ONGOING CONVERSATION</span>
+          </header>
+          <div class="hs-hist-wrap">
+            <span class="hs-hist-label">HISTORY</span>
+            <div class="hs-list" id="histList" aria-label="Saved conversations"></div>
+          </div>
+          <div class="cs-list" id="chatList" role="log" aria-live="polite" aria-label="Current conversation"></div>
+        </aside>
+
+        <div class="core-stage" id="coreStage">
+          <div class="core-rings" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <canvas id="coreCanvas" aria-hidden="true"></canvas>
+          <div class="core-fallback" id="coreFallback" aria-hidden="true"></div>
+          <div class="core-core" id="coreCore"></div>
+          <div class="core-state" aria-live="polite"><span class="dot"></span><span id="coreStatus">ONLINE</span></div>
+          <div class="core-hud" aria-hidden="true">
+            <span class="ch-tl">JERVUS · PARTICLE CORE</span>
+            <span class="ch-tr">v2.35</span>
+          </div>
+        </div>
+
+        <aside class="sys-side" aria-label="System">
+          <header class="sys-head"><b>SYSTEM</b><i class="dot" aria-hidden="true"></i></header>
+          <dl class="sys-rows">
+            <div><dt>BRAIN</dt><dd>Local · GPU core</dd></div>
+            <div><dt>EARS</dt><dd>Browser · en-US</dd></div>
+            <div><dt>VOICE</dt><dd>Jervus</dd></div>
+            <div><dt>STATE</dt><dd id="sysState">Idle</dd></div>
+            <div><dt>MEMORY</dt><dd id="sysMem">0 chats</dd></div>
+            <div><dt>ENGINE</dt><dd>Three.js · WebGL</dd></div>
+          </dl>
+          <footer class="sys-foot"><span class="dot" aria-hidden="true"></span><span>LINK ACTIVE</span></footer>
+        </aside>
+      </div>
+
+      <div class="cv-bottom">
+        <div class="chat-slot" id="chatInputSlot"></div>
       </div>
     </section>
 
@@ -216,7 +249,7 @@
     </div>
   </div>
 </div>
-<script src="app.js?v=11"></script>
+<script src="app.js?v=12"></script>
 <script type="module" src="core.js?v=5"></script>
 </body>
 </html>

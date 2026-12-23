@@ -1789,15 +1789,18 @@
   /* ------------------------------------------------------------------ */
   const coreView = $('#coreView');
   const coreEl = {
-    side: coreView.querySelector('.chat-side'),
-    jarvisSlot: $('#jarvisSlot'),
     histList: $('#histList'),
     chatTitle: $('#chatTitle'),
     stage: $('#coreStage'),
     canvas: $('#coreCanvas'),
+    orbSlot: $('#coreCore'),
     list: $('#chatList'),
     slot: $('#chatInputSlot'),
     status: $('#coreStatus'),
+    sysState: $('#sysState'),
+    sysMem: $('#sysMem'),
+    clock: $('#coreClock'),
+    date: $('#coreDate'),
   };
   let coreOpen = false, coreArmed = false, coreBusy = false, launching = false;
   const coreSleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -1872,6 +1875,8 @@
   function coreRenderSidebar() {
     const list = coreEl.histList;
     list.innerHTML = '';
+    const count = state.sessions.length;
+    if (coreEl.sysMem) coreEl.sysMem.textContent = count + (count === 1 ? ' chat' : ' chats');
     if (!state.sessions.length) {
       const e = document.createElement('div');
       e.className = 'hist-empty';
@@ -1968,9 +1973,12 @@
     if (input) input.focus({ preventScroll: true });
   }
 
+  const CORE_STATES = { 'Core online': 'Idle', 'Thinking…': 'Thinking', 'Responding': 'Responding', 'Linking…': 'Linking' };
+
   function coreStatus(text, cls = '') {
     coreEl.status.textContent = text;
-    coreEl.status.parentElement.className = 'cs-status' + (cls ? ' ' + cls : '');
+    coreEl.status.parentElement.className = 'core-state' + (cls ? ' ' + cls : '');
+    if (coreEl.sysState) coreEl.sysState.textContent = CORE_STATES[text] || text;
   }
 
   function coreSetState(s) {
@@ -2137,8 +2145,8 @@
     setTimeout(() => spark(cx, cy, reduce ? 0 : 26, 1.5), 60);
     auraEl.style.opacity = '0';
 
-    /* the orb flies into the 3D Jarvis bar and stays alive there */
-    const sideR = toStageRect(coreEl.jarvisSlot);
+    /* the orb flies into the middle of the core stage and stays alive there */
+    const sideR = toStageRect(coreEl.orbSlot);
     const tx = sideR.x + sideR.w / 2, ty = sideR.y + sideR.h / 2;
     const odx = tx - cx, ody = ty - cy;
     const oscale = Math.min(sideR.w, sideR.h) / oc.w;
@@ -2151,7 +2159,7 @@
       ], { duration: 760, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' });
     }
 
-    /* 4. land: start the WebGL core, drop the chat bar into its slot, park the orb in the Jarvis bar */
+    /* 4. land: start the WebGL core, drop the chat bar into its slot, park the orb in the core */
     await coreSleep(reduce ? 120 : 760);
     flash();
     coreEl.canvas.classList.add('live');
@@ -2159,7 +2167,7 @@
     if (askAnim) await askAnim.finished.catch(() => {});
     coreEl.slot.appendChild(askEl);
     if (askAnim) askAnim.cancel();
-    coreEl.jarvisSlot.appendChild(orbEl);
+    coreEl.orbSlot.appendChild(orbEl);
     if (orbAnim) orbAnim.cancel();
     await coreSleep(reduce ? 40 : 360);
 
@@ -2189,7 +2197,7 @@
     const askEl = $('#ask');
     const modesEl = $('.modes');
     if (modesEl) $('#stage').insertBefore(askEl, modesEl);
-    /* bring the orb home from the 3D Jarvis bar */
+    /* bring the orb home from the middle of the core */
     const orbEl = $('#orb'), sayEl = $('.orb-say');
     if (orbEl && sayEl) $('#stage').insertBefore(orbEl, sayEl);
     else if (orbEl) $('#stage').appendChild(orbEl);
@@ -2225,6 +2233,10 @@
       h = h % 12 || 12;
     }
     $('#clockTime').textContent = `${h}:${String(m).padStart(2, '0')}${suffix}`;
+    if (coreEl.clock) {
+      coreEl.clock.textContent = $('#clockTime').textContent;
+      coreEl.date.textContent = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).toUpperCase().replace(',', ' ·');
+    }
     const ds = d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }).toUpperCase();
     const i = ds.lastIndexOf(', ');
     const html = i > 0 ? `${ds.slice(0, i + 1)}<br>${ds.slice(i + 2)}` : ds;
