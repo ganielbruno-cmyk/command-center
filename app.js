@@ -96,6 +96,7 @@
     bot: 'jervus',
     personality: 'calm',
     clock24: false,
+    chat: [],
     coin: 1250,
     coinClaimed: false,
     leftOff: false,
@@ -1514,6 +1515,7 @@
   const ACTIONS = {
     'close-pane': () => closePane(),
     'focus-ask': () => { closePane(); $('#askInput').focus(); },
+    'core-back': () => closeCore(),
 
     orb: () => {
       orbExcite(0.75);
@@ -1781,6 +1783,286 @@
   function setModeSay() { /* hook kept for clarity */ }
 
   /* ------------------------------------------------------------------ */
+  /* AI core view: launch from the ask bar, chat history, particle core  */
+  /* ------------------------------------------------------------------ */
+  const coreView = $('#coreView');
+  const coreEl = {
+    side: coreView.querySelector('.chat-side'),
+    stage: $('#coreStage'),
+    canvas: $('#coreCanvas'),
+    list: $('#chatList'),
+    slot: $('#chatInputSlot'),
+    status: $('#coreStatus'),
+  };
+  let coreOpen = false, coreArmed = false, coreBusy = false, launching = false;
+  const coreSleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  /* Build the WebGL core one time, on the first launch. */
+  function corePrepare() {
+    if (coreArmed) return;
+    coreArmed = true;
+    if (window.CoreFX) {
+      try { window.CoreFX.init(coreEl.canvas); } catch (err) { /* fallback below */ }
+      if (!window.CoreFX.ready) coreEl.stage.classList.add('fallback');
+    } else {
+      coreEl.stage.classList.add('fallback');
+    }
+  }
+
+  function coreScroll() { coreEl.list.scrollTop = coreEl.list.scrollHeight; }
+
+  function coreAppend(who, text, at, save = true) {
+    if (save) state.chat.push({ who, text, at });
+    if (state.chat.length > 200) state.chat.splice(0, state.chat.length - 200);
+    const d = document.createElement('div');
+    d.className = 'msg ' + who;
+    const time = new Date(at || Date.now()).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    d.innerHTML = `<div class="msg-top"><span>${who === 'user' ? 'YOU' : 'JERVUS'}</span><time>${time}</time></div><div class="msg-body"></div>`;
+    d.querySelector('.msg-body').textContent = text;
+    coreEl.list.appendChild(d);
+    coreScroll();
+  }
+
+  function coreRenderHistory() {
+    coreEl.list.innerHTML = '';
+    if (!state.chat.length) {
+      state.chat.push({ who: 'bot', text: 'Neural link online. The particle core is listening.', at: Date.now() });
+    }
+    state.chat.forEach((m) => coreAppend(m.who, m.text, m.at, false));
+    coreScroll();
+  }
+
+  function coreStatus(text, cls = '') {
+    coreEl.status.textContent = text;
+    coreEl.status.parentElement.className = 'cs-status' + (cls ? ' ' + cls : '');
+  }
+
+  function coreSetState(s) {
+    if (window.CoreFX && window.CoreFX.ready) window.CoreFX.setState(s);
+  }
+
+  /* Send one message inside the core view: thinking, then reply, then calm. */
+  function coreAsk(text) {
+    const msg = String(text || '').trim();
+    const input = $('#askInput');
+    if (!msg) { input.focus(); return; }
+    if (coreBusy) { input.focus(); return; }
+    coreBusy = true;
+    coreAppend('user', msg, Date.now());
+    state.log.push({ who: 'user', text: msg, at: Date.now() });
+    coreStatus('Thinking…', 'think');
+    coreSetState('thinking');
+    orbExcite(0.6);
+    blip(880, .07, .035);
+    const delay = 780 + Math.random() * 520;
+    setTimeout(() => {
+      const reply = replyFor(msg);
+      state.log.push({ who: 'bot', text: reply, at: Date.now() });
+      coreAppend('bot', reply, Date.now());
+      setSay(reply, '', 6500);
+      blip(1320, .09, .03);
+      coreSetState('responding');
+      if (coreOpen) coreStatus('Responding', 'talk');
+      setTimeout(() => {
+        coreBusy = false;
+        if (coreOpen) {
+          coreStatus('Core online');
+          coreSetState('idle');
+        }
+      }, 1500);
+    }, delay);
+    input.focus({ preventScroll: true });
+  }
+
+  function coreSendFromBar(v) {
+    const input = $('#askInput');
+    if (!v) { input.focus(); return; }
+    if (coreBusy) { input.focus(); return; }
+    input.value = '';
+    coreAsk(v);
+  }
+
+  /* Dashboard ask bar submit: fly the icons in, move the orb right, open the core. */
+  async function launchCore(firstMsg) {
+    if (launching || coreOpen) return;
+    launching = true;
+    const reduce = bgCalm;
+    const input = $('#askInput');
+    const askEl = $('#ask');
+    const orbEl = $('#orb'), auraEl = $('#orb-aura'), stageEl = $('#stage');
+    closePane(); closeMenu();
+    input.blur();
+    input.disabled = true;
+    askEl.style.pointerEvents = 'none';
+
+    /* lay the core page out invisibly, so we can measure its input slot */
+    coreView.hidden = false;
+    coreView.classList.remove('on');
+    coreView.classList.add('pre');
+    corePrepare();
+    coreRenderHistory();
+    coreStatus('Linking…', 'think');
+    coreSetState('idle');
+
+    const oc = toStageRect(orbEl);
+    const cx = oc.x + oc.w / 2, cy = oc.y + oc.h / 2;
+    const flyAnims = [];
+
+    /* 1. every icon on the dashboard flies into the orb */
+    const sel = '.nav-btn, .top-pill, .meta-pill, .bot-title, .hud-weather, .hud-clock, .win-btn, .edge-toggle, .modes .chip, .bottom-left button, .bottom-left .signal, .brand';
+    const parts = $$(sel).map((el) => {
+      const r = toStageRect(el);
+      return { el, r, d: Math.hypot(cx - (r.x + r.w / 2), cy - (r.y + r.h / 2)) };
+    }).filter((p) => {
+      const cs = getComputedStyle(p.el);
+      return p.r.w > 1 && p.r.h > 1 && cs.visibility !== 'hidden' && cs.transform === 'none';
+    });
+    const dmax = Math.max(1, ...parts.map((p) => p.d));
+
+    const fx = $('#fxLayer');
+    const spark = (x, y, n, power = 1) => {
+      for (let i = 0; i < n; i++) {
+        const s = document.createElement('i');
+        s.className = 'fx-spark' + (rand() < 0.38 ? ' violet' : '');
+        fx.appendChild(s);
+        const ang = rand() * TAU, dist = (90 + rand() * 300) * power;
+        const ex = x + Math.cos(ang) * dist, ey = y + Math.sin(ang) * dist;
+        const a = s.animate([
+          { transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(.4)`, opacity: 0 },
+          { opacity: 1, offset: 0.18 },
+          { transform: `translate(${ex.toFixed(1)}px, ${ey.toFixed(1)}px) scale(.1)`, opacity: 0 },
+        ], { duration: 520 + rand() * 380, delay: rand() * 130, easing: 'cubic-bezier(.2,.6,.3,1)' });
+        a.onfinish = () => s.remove();
+      }
+    };
+    const flash = () => {
+      const f = document.createElement('div');
+      f.className = 'fx-flash';
+      f.style.left = cx + 'px'; f.style.top = cy + 'px';
+      fx.appendChild(f);
+      const a = f.animate([
+        { transform: 'translate(-50%,-50%) scale(.35)', opacity: 0 },
+        { opacity: 1, offset: 0.25 },
+        { transform: 'translate(-50%,-50%) scale(2.6)', opacity: 0 },
+      ], { duration: 760, easing: 'cubic-bezier(.2,.7,.2,1)' });
+      a.onfinish = () => f.remove();
+    };
+
+    if (!reduce) {
+      parts.forEach(({ el, r, d }) => {
+        el.style.pointerEvents = 'none';
+        const delay = (d / dmax) * 240 + rand() * 60;
+        const dx = cx - (r.x + r.w / 2), dy = cy - (r.y + r.h / 2);
+        const spin = (rand() * 2 - 1) * 200;
+        const a = el.animate([
+          { transform: 'translate(0,0) scale(1) rotate(0deg)', opacity: 1, offset: 0 },
+          { transform: `translate(${(dx * 0.45).toFixed(1)}px, ${(dy * 0.45 - 34).toFixed(1)}px) scale(.72) rotate(${(spin * 0.4).toFixed(0)}deg)`, opacity: 1, offset: 0.5 },
+          { transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(.05) rotate(${spin.toFixed(0)}deg)`, opacity: 0, offset: 1 },
+        ], { duration: 720, delay, easing: 'cubic-bezier(.5,.02,.3,1)', fill: 'forwards' });
+        flyAnims.push(a);
+      });
+    }
+
+    orbExcite(1);
+    setSay('Opening the neural core…', 'think');
+    blip(760, .08, .035);
+    setTimeout(() => blip(1180, .1, .035), 180);
+    setTimeout(() => blip(1560, .12, .035), 380);
+    stringDefs.forEach((s) => { if (!s.off) { s.burstT = 0.001; s.burstOn = true; } });
+    spark(cx, cy, reduce ? 0 : 30, 1.15);
+
+    /* 2. the chat bar slides down into the chat sidebar's input slot */
+    const slotR = toStageRect(coreEl.slot);
+    const askR = toStageRect(askEl);
+    const adx = slotR.x + slotR.w / 2 - (askR.x + askR.w / 2);
+    const ady = slotR.y - askR.y;
+    const asx = slotR.w / askR.w;
+    const askAnim = reduce ? null : askEl.animate([
+      { transform: 'translateX(-50%) translate(0,0) scaleX(1)' },
+      { offset: 0.35, transform: `translateX(-50%) translate(${(adx * 0.2).toFixed(1)}px, ${(ady * 0.5).toFixed(1)}px) scaleX(${(1 + (asx - 1) * 0.35).toFixed(3)})` },
+      { transform: `translateX(-50%) translate(${adx.toFixed(1)}px, ${ady.toFixed(1)}px) scaleX(${asx.toFixed(3)})` },
+    ], { duration: 900, delay: 140, easing: 'cubic-bezier(.62,0,.18,1)', fill: 'forwards' });
+
+    /* 3. the core page fades in, and the orb flies to the right side */
+    await coreSleep(reduce ? 60 : 780);
+    stageEl.classList.add('core-fly');
+    coreView.classList.remove('pre');
+    coreView.classList.add('on');
+    flash();
+    setTimeout(() => spark(cx, cy, reduce ? 0 : 26, 1.5), 60);
+    auraEl.style.opacity = '0';
+
+    const sideR = toStageRect(coreEl.side);
+    const tx = (sideR.x + sideR.w + SW) / 2, ty = SH / 2;
+    const odx = tx - cx, ody = ty - cy;
+    const oscale = (SH * 0.72) / oc.w;
+    let orbAnim = null;
+    if (!reduce) {
+      orbAnim = orbEl.animate([
+        { transform: 'translate(-50%,-50%) translate(0,0) scale(1)', opacity: 1 },
+        { offset: 0.5, transform: `translate(-50%,-50%) translate(${(odx * 0.5).toFixed(1)}px, ${(ody * 0.5 - 24).toFixed(1)}px) scale(${(1 + (oscale - 1) * 0.35).toFixed(3)})`, opacity: 1 },
+        { transform: `translate(-50%,-50%) translate(${odx.toFixed(1)}px, ${(ody - 18).toFixed(1)}px) scale(${(oscale * 0.86).toFixed(3)})`, opacity: 1 },
+      ], { duration: 760, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' });
+    }
+
+    /* 4. land: hand over to the WebGL core, drop the chat bar into its slot */
+    await coreSleep(reduce ? 120 : 760);
+    flash();
+    coreEl.canvas.classList.add('live');
+    if (window.CoreFX && window.CoreFX.ready) window.CoreFX.setActive(true);
+    const orbFade = orbEl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: reduce ? 100 : 340, easing: 'ease-out', fill: 'forwards' });
+    if (askAnim) await askAnim.finished.catch(() => {});
+    coreEl.slot.appendChild(askEl);
+    if (askAnim) askAnim.cancel();
+    await coreSleep(reduce ? 40 : 360);
+
+    orbFade.cancel();
+    if (orbAnim) orbAnim.cancel();
+    flyAnims.forEach((a) => a.cancel());
+    parts.forEach(({ el }) => { el.style.pointerEvents = ''; });
+    stageEl.classList.remove('core-fly');
+    input.disabled = false;
+    askEl.style.pointerEvents = '';
+    coreOpen = true;
+    launching = false;
+    layoutStrings();
+
+    const msg = String(firstMsg || '').trim();
+    input.value = '';
+    coreStatus('Core online');
+    coreSetState('responding');
+    if (msg) coreAsk(msg);
+    input.focus({ preventScroll: true });
+    setTimeout(() => { if (coreOpen && !coreBusy) coreSetState('idle'); }, 1300);
+  }
+
+  function closeCore() {
+    if (!coreOpen) return;
+    coreOpen = false;
+    coreBusy = false;
+    launching = false;
+    const askEl = $('#ask');
+    const modesEl = $('.modes');
+    if (modesEl) $('#stage').insertBefore(askEl, modesEl);
+    const input = $('#askInput');
+    input.disabled = false;
+    input.value = '';
+    coreEl.canvas.classList.remove('live');
+    coreView.classList.remove('on');
+    coreSetState('idle');
+    if (window.CoreFX && window.CoreFX.ready) window.CoreFX.setActive(false);
+    const auraEl = $('#orb-aura');
+    if (auraEl) auraEl.style.opacity = '';
+    restoreSay();
+    blip(620, .08, .03);
+    orbExcite(0.4);
+    layoutStrings();
+    setTimeout(() => {
+      if (!coreOpen) coreView.hidden = true;
+    }, 480);
+  }
+
+  /* ------------------------------------------------------------------ */
   /* Clock                                                               */
   /* ------------------------------------------------------------------ */
   const clockDateEl = $('#clockDate');
@@ -1851,13 +2133,19 @@
 
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
+    if (launching) return;
+    if (coreOpen) { closeCore(); return; }
     if (menuOpen) { closeMenu(); return; }
     if (paneKey) { closePane(); return; }
   });
 
   $('#ask').addEventListener('submit', (e) => {
     e.preventDefault();
-    sendMessage($('#askInput').value);
+    const v = $('#askInput').value.trim();
+    if (coreOpen) { coreSendFromBar(v); return; }
+    if (launching) return;
+    if (!v) { $('#askInput').focus(); return; }
+    launchCore(v);
   });
 
   /* ------------------------------------------------------------------ */
