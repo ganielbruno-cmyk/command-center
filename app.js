@@ -1520,6 +1520,9 @@
     'core-new': () => coreNewChat(),
 
     orb: () => {
+      if (launching) return;
+      /* inside the core view the orb is the voice switch: click once for voice mode, click again to stop */
+      if (coreOpen) { coreSetVoice(!coreVoice.on); return; }
       orbExcite(0.75);
       blip(1100, .09, .035);
       const lines = [`Yes, ${firstWord()}? I’m right here.`, 'I’m listening. Ask me anything.', `Ready when you are, ${firstWord()}.`];
@@ -1797,7 +1800,10 @@
     list: $('#chatList'),
     slot: $('#chatInputSlot'),
     status: $('#coreStatus'),
+    hint: $('#coreHint'),
+    orb: $('#orb'),
     sysState: $('#sysState'),
+    sysVoice: $('#sysVoice'),
     sysMem: $('#sysMem'),
     clock: $('#coreClock'),
     date: $('#coreDate'),
@@ -1958,7 +1964,11 @@
     chatSave();
     coreRenderHistory();
     blip(720, .05, .03);
-    if (coreOpen && !coreBusy) { coreStatus('Core online'); coreSetState('idle'); }
+    if (coreOpen && !coreBusy) {
+      if (coreVoice.on) coreVoiceResume();
+      else coreStatus('Core online');
+      coreSetState('idle');
+    }
   }
 
   function coreNewChat() {
@@ -1967,13 +1977,13 @@
     chatSave();
     coreRenderHistory();
     coreStatus('Core online');
-    if (coreOpen) coreSetState('idle');
+    if (coreOpen) { coreSetState('idle'); if (coreVoice.on) coreVoiceResume(); }
     blip(920, .06, .03);
     const input = $('#askInput');
     if (input) input.focus({ preventScroll: true });
   }
 
-  const CORE_STATES = { 'Core online': 'Idle', 'Thinking…': 'Thinking', 'Responding': 'Responding', 'Linking…': 'Linking' };
+  const CORE_STATES = { 'Core online': 'Idle', 'Thinking…': 'Thinking', 'Responding': 'Responding', 'Linking…': 'Linking', 'Listening…': 'Listening', 'Voice mode': 'Voice' };
 
   function coreStatus(text, cls = '') {
     coreEl.status.textContent = text;
@@ -1985,6 +1995,150 @@
     if (window.CoreFX && window.CoreFX.ready) window.CoreFX.setState(s);
   }
 
+  /* ------------------------------------------------------------------ */
+  /* Voice mode: click the core to talk by voice, click it again to stop */
+  /* ------------------------------------------------------------------ */
+  const VoiceSR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  const VoiceTTS = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
+  const coreVoice = { on: false, blocked: false, rec: null, gen: 0, timer: 0, speaking: false, speakId: 0, speakTimer: 0 };
+
+  function coreVoiceHint() {
+    if (coreEl.hint) coreEl.hint.textContent = coreVoice.on ? 'VOICE MODE ON · CLICK THE CORE TO STOP' : 'CLICK THE CORE FOR VOICE MODE';
+    if (coreEl.orb) {
+      coreEl.orb.setAttribute('aria-pressed', String(coreVoice.on));
+      coreEl.orb.setAttribute('aria-label', coreVoice.on ? 'Voice mode on. Click to stop.' : 'Start voice mode');
+      coreEl.orb.title = coreVoice.on ? 'Voice mode on · click to stop' : 'Click for voice mode';
+    }
+    if (coreEl.sysVoice) coreEl.sysVoice.textContent = coreVoice.on ? (VoiceSR && !coreVoice.blocked ? 'Live · listening' : 'Live · replies aloud') : BOTS[state.bot].name;
+  }
+
+  /* show the right label and listen again, unless the mic is blocked or a reply is playing */
+  function coreVoiceResume() {
+    if (!coreVoice.on || !coreOpen || coreBusy || coreVoice.speaking) return;
+    if (!VoiceSR || coreVoice.blocked) { coreStatus('Voice mode', 'talk'); return; }
+    coreStatus('Listening…', 'listen');
+    coreVoiceListen();
+  }
+
+  /* stop the microphone listener, but keep voice mode on */
+  function coreVoiceAbort() {
+    coreVoice.gen++;
+    clearTimeout(coreVoice.timer);
+    coreVoice.timer = 0;
+    if (coreVoice.rec) {
+      const r = coreVoice.rec;
+      coreVoice.rec = null;
+      r.onresult = r.onerror = r.onend = null;
+      try { r.abort(); } catch (err) { /* already stopped */ }
+    }
+  }
+
+  /* stop any spoken reply */
+  function coreVoiceShutUp() {
+    coreVoice.speakId++;
+    clearTimeout(coreVoice.speakTimer);
+    coreVoice.speaking = false;
+    try { if (VoiceTTS) window.speechSynthesis.cancel(); } catch (err) { /* no voice engine */ }
+  }
+
+  function coreVoiceListen() {
+    if (!coreVoice.on || !VoiceSR || coreVoice.blocked || coreVoice.rec || coreVoice.speaking || !coreOpen || coreBusy) return;
+    clearTimeout(coreVoice.timer);
+    coreVoice.timer = 0;
+    const myGen = ++coreVoice.gen;
+    let rec;
+    try { rec = new VoiceSR(); } catch (err) { return; }
+    rec.lang = 'en-US';
+    rec.continuous = false;
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    coreVoice.rec = rec;
+    const done = () => {
+      if (coreVoice.gen !== myGen) return;
+      coreVoice.rec = null;
+      if (coreVoice.on && coreOpen && !coreBusy && !coreVoice.speaking) {
+        coreVoice.timer = setTimeout(coreVoiceResume, 420);
+      }
+    };
+    rec.onresult = (e) => {
+      if (coreVoice.gen !== myGen) return;
+      const res = e.results && e.results[0];
+      const text = res && res[0] ? String(res[0].transcript || '').trim() : '';
+      if (text && coreVoice.on && coreOpen && !coreBusy) coreSendFromBar(text);
+    };
+    rec.onerror = (e) => {
+      if (coreVoice.gen !== myGen) return;
+      const err = e && e.error;
+      if (err === 'not-allowed' || err === 'service-not-allowed' || err === 'audio-capture') {
+        /* no mic or no permission: stay in voice mode, keep speaking replies aloud */
+        coreVoice.blocked = true;
+        coreVoiceAbort();
+        coreVoiceHint();
+        coreVoiceResume();
+        toast(err === 'audio-capture' ? 'No microphone found. Voice mode still plays replies aloud.' : 'Microphone is blocked. Allow it in the browser to let Jervus listen.');
+      }
+    };
+    rec.onend = done;
+    try { rec.start(); } catch (err) { coreVoice.rec = null; }
+  }
+
+  /* read a reply aloud while voice mode is on, then listen again */
+  function coreVoiceSpeak(text) {
+    if (!coreVoice.on || !text || !VoiceTTS) return;
+    let synth;
+    try { synth = window.speechSynthesis; synth.cancel(); } catch (err) { return; }
+    const id = ++coreVoice.speakId;
+    let u;
+    try { u = new SpeechSynthesisUtterance(text); } catch (err) { return; }
+    u.lang = 'en-US';
+    u.rate = 1.02;
+    u.pitch = 1;
+    try {
+      const voices = synth.getVoices() || [];
+      const v = voices.find((x) => /^en(-|_)/i.test(x.lang) && /google|natural|samantha|aria|zira|david|daniel/i.test(x.name))
+        || voices.find((x) => /^en(-|_)/i.test(x.lang));
+      if (v) u.voice = v;
+    } catch (err) { /* use the default voice */ }
+    coreVoice.speaking = true;
+    const after = () => {
+      if (coreVoice.speakId !== id) return;
+      coreVoice.speakId++;
+      clearTimeout(coreVoice.speakTimer);
+      coreVoice.speaking = false;
+      if (coreVoice.on && coreOpen && !coreBusy) {
+        clearTimeout(coreVoice.timer);
+        coreVoiceResume();
+      }
+    };
+    u.onend = after;
+    u.onerror = after;
+    /* some browsers never fire onend: fall back after a generous read time */
+    coreVoice.speakTimer = setTimeout(after, 1600 + String(text).length * 90);
+    try { synth.speak(u); } catch (err) { after(); }
+  }
+
+  function coreSetVoice(on, quiet = false) {
+    on = !!on;
+    if (on === coreVoice.on) return;
+    coreVoice.on = on;
+    coreVoice.blocked = false;
+    coreEl.stage.classList.toggle('voice', on);
+    coreVoiceHint();
+    if (on) {
+      orbExcite(0.85);
+      orbSetMode('live');
+      blip(1180, .09, .035);
+      if (!coreBusy) { coreSetState('idle'); coreVoiceResume(); }
+      toast(VoiceSR ? 'Voice mode on. Click the core again to stop.' : 'Voice mode on. Replies play aloud. This browser cannot listen to speech.');
+    } else {
+      coreVoiceAbort();
+      coreVoiceShutUp();
+      blip(620, .07, .03);
+      if (coreOpen && !coreBusy) { coreStatus('Core online'); coreSetState('idle'); }
+      if (!quiet) toast('Voice mode off.');
+    }
+  }
+
   /* Send one message inside the core view: thinking, then reply, then calm. */
   function coreAsk(text) {
     const msg = String(text || '').trim();
@@ -1992,6 +2146,7 @@
     if (!msg) { input.focus(); return; }
     if (coreBusy) { input.focus(); return; }
     coreBusy = true;
+    if (coreVoice.on) coreVoiceAbort();
     const s = chatCur();
     coreAppend('user', msg, Date.now(), true, s);
     state.log.push({ who: 'user', text: msg, at: Date.now() });
@@ -2016,9 +2171,14 @@
       blip(1320, .09, .03);
       coreSetState('responding');
       if (coreOpen) coreStatus('Responding', 'talk');
+      if (coreVoice.on) coreVoiceSpeak(reply);
       setTimeout(() => {
         coreBusy = false;
-        if (coreOpen) {
+        if (!coreOpen) return;
+        if (coreVoice.on) {
+          /* the spoken reply resumes listening when it ends */
+          coreVoiceResume();
+        } else {
           coreStatus('Core online');
           coreSetState('idle');
         }
@@ -2182,6 +2342,7 @@
 
     const msg = String(firstMsg || '').trim();
     input.value = '';
+    coreVoiceHint();
     coreStatus('Core online');
     coreSetState('responding');
     if (msg) coreAsk(msg);
@@ -2191,6 +2352,8 @@
 
   function closeCore() {
     if (!coreOpen) return;
+    if (coreVoice.on) coreSetVoice(false, true);
+    else { coreVoiceAbort(); coreVoiceShutUp(); }
     coreOpen = false;
     coreBusy = false;
     launching = false;

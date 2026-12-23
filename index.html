@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Team Alpha · Command Center</title>
   <link rel="stylesheet" href="assets/fonts/fonts.css">
-  <link rel="stylesheet" href="styles.css?v=12">
+  <link rel="stylesheet" href="styles.css?v=13">
 </head>
 <body>
 <div id="fit">
@@ -190,6 +190,7 @@
           <div class="core-fallback" id="coreFallback" aria-hidden="true"></div>
           <div class="core-core" id="coreCore"></div>
           <div class="core-state" aria-live="polite"><span class="dot"></span><span id="coreStatus">ONLINE</span></div>
+          <div class="core-voice-hint" id="coreHint">CLICK THE CORE FOR VOICE MODE</div>
           <div class="core-hud" aria-hidden="true">
             <span class="ch-tl">JERVUS · PARTICLE CORE</span>
             <span class="ch-tr">v2.35</span>
@@ -201,7 +202,7 @@
           <dl class="sys-rows">
             <div><dt>BRAIN</dt><dd>Local · GPU core</dd></div>
             <div><dt>EARS</dt><dd>Browser · en-US</dd></div>
-            <div><dt>VOICE</dt><dd>Jervus</dd></div>
+            <div><dt>VOICE</dt><dd id="sysVoice">Jervus</dd></div>
             <div><dt>STATE</dt><dd id="sysState">Idle</dd></div>
             <div><dt>MEMORY</dt><dd id="sysMem">0 chats</dd></div>
             <div><dt>ENGINE</dt><dd>Three.js · WebGL</dd></div>
@@ -249,7 +250,7 @@
     </div>
   </div>
 </div>
-<script src="app.js?v=12"></script>
+<script src="app.js?v=14"></script>
 <script type="module" src="core.js?v=5"></script>
 </body>
 </html>
