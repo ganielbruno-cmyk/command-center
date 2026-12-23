@@ -194,6 +194,7 @@
     stage.style.setProperty('--scale', String(s));
     const sv = document.getElementById('strings');
     if (sv) sv.setAttribute('viewBox', `0 0 ${SW} ${SH}`);
+    bgResize();
     closeMenu();
     if (stringDefs.length) layoutStrings();
     if (popState) positionPop(popState.anchor, popState.width);
@@ -215,6 +216,198 @@
     paneEl.style.top = Math.round(r.y + r.h + 10) + 'px';
     paneEl.style.right = 'auto';
     paneEl.style.width = w + 'px';
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Live background scene (canvas: photo + motion layers)               */
+  /* ------------------------------------------------------------------ */
+  const bgFx = $('#bgFx');
+  const bgCtx = bgFx.getContext('2d', { alpha: false });
+  const bgImg = new Image();
+  let bgReady = false, bgQ = 1, sceneT = 0;
+  const bgCalm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  bgImg.onload = () => { bgReady = true; };
+  bgImg.src = 'assets/img/bg.jpg';
+
+  /* Effect positions use the photo's reference grid (1392 x 768). */
+  const REF_W = 1392, REF_H = 768;
+  const PANES = [ /* glass panes between the mullions: x0, y0, x1, y1 */
+    [214, 204, 368, 541], [382, 204, 538, 541], [554, 204, 700, 541],
+    [714, 204, 840, 541], [856, 204, 1016, 541], [1030, 204, 1180, 541],
+  ];
+  const GLASS = { x0: 214, y0: 204, x1: 1180, y1: 541 };
+  const FIRE = { cx: 90, cy: 566, x0: 34, y0: 492, x1: 140, y1: 600 };
+
+  const snow = Array.from({ length: 190 }, () => ({
+    x: GLASS.x0 + rand() * (GLASS.x1 - GLASS.x0), y: GLASS.y0 + rand() * (GLASS.y1 - GLASS.y0), r: 0.6 + rand() * 1.1,
+    vy: 12 + rand() * 22, sway: 5 + rand() * 12, w: 0.5 + rand() * 0.9,
+    ph: rand() * TAU, a: 0.26 + rand() * 0.5,
+  }));
+  const clouds = Array.from({ length: 9 }, (_, i) => ({
+    x: 230 + rand() * 980, y: 330 + rand() * 170, rx: 110 + rand() * 130, ry: 26 + rand() * 34,
+    v: (6 + rand() * 14) * (i % 3 === 0 ? -1 : 1), a: 0.05 + rand() * 0.05, ph: rand() * TAU,
+  }));
+  const embers = Array.from({ length: 26 }, () => ({
+    x: FIRE.x0 + 8 + rand() * (FIRE.x1 - FIRE.x0 - 16), y: FIRE.y1 - 12 - rand() * 20,
+    vx: (rand() - 0.5) * 12, vy: -(16 + rand() * 30), r: 0.6 + rand() * 1.1,
+    life: rand() * 1.5, max: 1.2 + rand() * 2.2, ph: rand() * TAU,
+  }));
+  const motes = Array.from({ length: 64 }, () => ({
+    x: rand() * REF_W, y: rand() * REF_H, r: 0.45 + rand() * 1.0,
+    vx: (rand() - 0.5) * 7, vy: -3 - rand() * 6, ph: rand() * TAU,
+    tw: 0.6 + rand() * 1.6, a: 0.07 + rand() * 0.16,
+  }));
+
+  const bgPtr = { tx: 0, ty: 0, x: 0, y: 0 };
+  window.addEventListener('pointermove', (e) => {
+    bgPtr.tx = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
+    bgPtr.ty = (e.clientY / Math.max(1, window.innerHeight)) * 2 - 1;
+  }, { passive: true });
+
+  function bgResize() {
+    const st = $('#stage').getBoundingClientRect();
+    const s = st.width / SW || 1;
+    bgQ = Math.min(1.5, Math.max(0.6, s * Math.min(window.devicePixelRatio || 1, 2)));
+    const w = Math.max(1, Math.round(SW * bgQ)), h = Math.max(1, Math.round(SH * bgQ));
+    if (bgFx.width !== w || bgFx.height !== h) { bgFx.width = w; bgFx.height = h; }
+    bgFx.style.width = SW + 'px';
+    bgFx.style.height = SH + 'px';
+  }
+
+  function drawBg(dt, t) {
+    const ctx = bgCtx;
+    ctx.setTransform(bgQ, 0, 0, bgQ, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#050a12';
+    ctx.fillRect(0, 0, SW, SH);
+    if (!bgReady) return;
+
+    const W = bgImg.naturalWidth, H = bgImg.naturalHeight;
+    const ease = bgCalm ? 0 : Math.min(1, dt * 2.4);
+    bgPtr.x += (bgPtr.tx - bgPtr.x) * ease;
+    bgPtr.y += (bgPtr.ty - bgPtr.y) * ease;
+
+    /* cover fit + slow camera drift + pointer parallax */
+    const zoom = 1.085 + (bgCalm ? 0 : Math.sin(t * 0.085) * 0.007);
+    const sc = Math.max(SW / W, SH / H) * zoom;
+    const dw = W * sc, dh = H * sc;
+    const dx = (SW - dw) / 2 - bgPtr.x * 14 - (bgCalm ? 0 : Math.sin(t * 0.05) * 5);
+    const dy = (SH - dh) / 2 - bgPtr.y * 9 - (bgCalm ? 0 : Math.cos(t * 0.043) * 3);
+    ctx.drawImage(bgImg, dx, dy, dw, dh);
+
+    const ux = (W / REF_W) * sc, uy = (H / REF_H) * sc;
+    const X = (x) => dx + x * ux, Y = (y) => dy + y * uy;
+
+    /* --- window: mist, snow, glass sheen --- */
+    ctx.save();
+    ctx.beginPath();
+    for (const [x0, y0, x1, y1] of PANES) ctx.rect(X(x0), Y(y0), (x1 - x0) * ux, (y1 - y0) * uy);
+    ctx.clip();
+
+    ctx.globalCompositeOperation = 'screen';
+    for (const c of clouds) {
+      if (!bgCalm) {
+        c.x += c.v * dt;
+        if (c.x > 1230) c.x = 230; else if (c.x < 230) c.x = 1230;
+      }
+      const cx = X(c.x), cy = Y(c.y + Math.sin(t * 0.12 + c.ph) * 8);
+      const rx = c.rx * ux, ry = c.ry * uy;
+      const a = c.a * (0.8 + 0.2 * Math.sin(t * 0.2 + c.ph));
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(1, ry / rx);
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+      g.addColorStop(0, rgba(212, 233, 250, a));
+      g.addColorStop(0.6, rgba(190, 220, 245, a * 0.5));
+      g.addColorStop(1, rgba(180, 215, 245, 0));
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(0, 0, rx, 0, TAU); ctx.fill();
+      ctx.restore();
+    }
+
+    const sweep = (t * 0.055) % 1;
+    const bx = X(150 + sweep * 1120), bw = 170 * ux;
+    const sg = ctx.createLinearGradient(bx - bw / 2, 0, bx + bw / 2, 0);
+    sg.addColorStop(0, 'rgba(200,230,255,0)');
+    sg.addColorStop(0.5, 'rgba(200,230,255,0.055)');
+    sg.addColorStop(1, 'rgba(200,230,255,0)');
+    ctx.fillStyle = sg;
+    ctx.fillRect(bx - bw / 2, Y(GLASS.y0), bw, (GLASS.y1 - GLASS.y0) * uy);
+
+    ctx.globalCompositeOperation = 'lighter';
+    for (const p of snow) {
+      if (!bgCalm) {
+        p.y += p.vy * dt;
+        p.x += Math.sin(t * p.w + p.ph) * p.sway * dt;
+        if (p.y > GLASS.y1) { p.y = GLASS.y0 - rand() * 12; p.x = GLASS.x0 + rand() * (GLASS.x1 - GLASS.x0); }
+        if (p.x < GLASS.x0 - 6) p.x = GLASS.x1; else if (p.x > GLASS.x1 + 6) p.x = GLASS.x0;
+      }
+      const a = p.a * (0.72 + 0.28 * Math.sin(t * 1.6 + p.ph));
+      ctx.fillStyle = rgba(220, 238, 255, a);
+      ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), Math.max(0.7, p.r * ux), 0, TAU); ctx.fill();
+    }
+    ctx.restore();
+
+    /* --- fireplace: flicker, warm spill, embers --- */
+    const fl = 0.72 + 0.18 * Math.sin(t * 9.3) + 0.1 * Math.sin(t * 23.7 + 1.3);
+    const gx = X(FIRE.cx), gy = Y(FIRE.cy), gr = 210 * ux;
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    const gg = ctx.createRadialGradient(gx, gy, 0, gx, gy, gr);
+    gg.addColorStop(0, rgba(255, 160, 70, 0.22 * fl));
+    gg.addColorStop(0.35, rgba(255, 130, 50, 0.11 * fl));
+    gg.addColorStop(1, rgba(255, 110, 40, 0));
+    ctx.fillStyle = gg;
+    ctx.beginPath(); ctx.arc(gx, gy, gr, 0, TAU); ctx.fill();
+
+    ctx.beginPath();
+    ctx.rect(X(FIRE.x0), Y(FIRE.y0), (FIRE.x1 - FIRE.x0) * ux, (FIRE.y1 - FIRE.y0) * uy);
+    ctx.clip();
+    const fg = ctx.createRadialGradient(gx, Y(FIRE.cy + 12), 0, gx, Y(FIRE.cy + 12), 92 * ux);
+    fg.addColorStop(0, rgba(255, 200, 120, 0.30 * fl));
+    fg.addColorStop(0.5, rgba(255, 140, 50, 0.14 * fl));
+    fg.addColorStop(1, rgba(255, 120, 40, 0));
+    ctx.fillStyle = fg;
+    ctx.beginPath(); ctx.arc(gx, Y(FIRE.cy + 12), 92 * ux, 0, TAU); ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const em of embers) {
+      if (!bgCalm) {
+        em.life += dt;
+        em.x += (em.vx + Math.sin(t * 2.2 + em.ph) * 12) * dt;
+        em.y += em.vy * dt;
+        if (em.life > em.max || em.y < FIRE.y0 - 60) {
+          em.x = FIRE.x0 + 8 + rand() * (FIRE.x1 - FIRE.x0 - 16);
+          em.y = FIRE.y1 - 12 - rand() * 20;
+          em.life = 0; em.max = 1.2 + rand() * 2.2;
+          em.vx = (rand() - 0.5) * 12; em.vy = -(16 + rand() * 30);
+        }
+      }
+      const fade = Math.max(0, 1 - em.life / em.max);
+      const a = Math.max(0, fade * (0.55 + 0.45 * Math.sin(t * 9 + em.ph * 3)));
+      ctx.fillStyle = rgba(255, 186, 96, a * 0.9);
+      ctx.beginPath(); ctx.arc(X(em.x), Y(em.y), Math.max(0.6, em.r * ux), 0, TAU); ctx.fill();
+    }
+    ctx.restore();
+
+    /* --- dust motes in the room air --- */
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const m of motes) {
+      if (!bgCalm) {
+        m.x += (m.vx + Math.sin(t * 0.4 + m.ph) * 3) * dt;
+        m.y += m.vy * dt;
+        if (m.y < -4) { m.y = REF_H + 4; m.x = rand() * REF_W; }
+        if (m.x < -4) m.x = REF_W + 4; else if (m.x > REF_W + 4) m.x = -4;
+      }
+      const tw = 0.55 + 0.45 * Math.sin(t * m.tw + m.ph);
+      ctx.fillStyle = rgba(190, 222, 255, m.a * tw);
+      ctx.beginPath(); ctx.arc(X(m.x), Y(m.y), Math.max(0.5, m.r * ux), 0, TAU); ctx.fill();
+    }
+    ctx.restore();
   }
 
   /* ------------------------------------------------------------------ */
@@ -1685,7 +1878,9 @@
     lastT = now;
     orbT += dt;
     wobT += dt * (0.45 + 0.55 * orb.speed);
+    if (!bgCalm) sceneT += dt;
     orb.energy += (orb.target - orb.energy) * Math.min(1, dt * 2.2);
+    drawBg(dt, sceneT);
     drawOrb(dt, orbT);
     updateStrings(wobT, dt);
     requestAnimationFrame(frame);

@@ -21,9 +21,10 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 #stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform: translate(-50%, -50%) scale(var(--scale, 1)); transform-origin: center center; overflow: hidden; background: #04070c; user-select: none; }
 
 /* background scene */
-#bg { position: absolute; inset: 0; z-index: 0; background: url('assets/img/bg.jpg') center / cover no-repeat; }
-#bg::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(3,6,12,.86) 0%, rgba(3,6,12,.42) 7%, rgba(3,6,12,.1) 20%, rgba(3,6,12,0) 38%, rgba(3,6,12,0) 72%, rgba(3,6,12,.5) 100%); }
-#bg::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 70% 80% at 50% 52%, rgba(2,5,12,0) 45%, rgba(2,5,12,.55) 100%), linear-gradient(90deg, rgba(3,6,12,.5), rgba(3,6,12,0) 16%, rgba(3,6,12,0) 84%, rgba(3,6,12,.5)); }
+#bg { position: absolute; inset: 0; z-index: 0; background: #050a12; overflow: hidden; }
+#bgFx { position: absolute; inset: 0; display: block; z-index: 0; pointer-events: none; }
+#bg::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(3,6,12,.86) 0%, rgba(3,6,12,.42) 7%, rgba(3,6,12,.1) 20%, rgba(3,6,12,0) 38%, rgba(3,6,12,0) 72%, rgba(3,6,12,.5) 100%); }
+#bg::after { content: ''; position: absolute; inset: 0; z-index: 1; background: radial-gradient(ellipse 70% 80% at 50% 52%, rgba(2,5,12,0) 45%, rgba(2,5,12,.55) 100%), linear-gradient(90deg, rgba(3,6,12,.5), rgba(3,6,12,0) 16%, rgba(3,6,12,0) 84%, rgba(3,6,12,.5)); }
 #dimmer { position: absolute; inset: 0; z-index: 1; background: #02040a; opacity: 0; transition: opacity .6s ease; pointer-events: none; }
 
 /* live strings */
