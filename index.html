@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Team Alpha · Command Center</title>
+  <link rel="stylesheet" href="assets/fonts/fonts.css">
+  <link rel="stylesheet" href="styles.css?v=5">
+</head>
+<body>
+<div id="fit">
+  <div id="stage" data-assistant="live">
+    <div id="bg"></div>
+    <div id="dimmer"></div>
+    <svg id="strings" viewBox="0 0 1920 1080" aria-hidden="true"></svg>
+    <div id="orb-aura"></div>
+
+    <!-- window bar -->
+    <div class="winbar">
+      <div class="win-title"><span>TEAM ALPHA</span><em>V2.35</em></div>
+      <div class="win-actions">
+        <button class="win-btn sun" type="button" data-action="daylight" title="Ambient light" aria-label="Ambient light">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.6"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6 7.2 7.2M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6"/></svg>
+        </button>
+        <button class="win-btn" type="button" data-action="lock" title="Lock session" aria-label="Lock session">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2.4"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>
+        </button>
+        <span class="win-sep"></span>
+        <button class="win-btn" type="button" data-action="minimize" title="Minimize" aria-label="Minimize">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14"/></svg>
+        </button>
+        <button class="win-btn" type="button" data-action="maximize" title="Fullscreen" aria-label="Fullscreen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+        </button>
+        <button class="win-btn close" type="button" data-action="close" title="Close" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- brand -->
+    <header class="brand">
+      <h1>COMMAND CENTER</h1>
+      <p>OPERATIONAL OVERVIEW</p>
+    </header>
+
+    <!-- bot commander -->
+    <button class="bot-title" type="button" data-action="commander" data-str="bot" aria-haspopup="menu" aria-expanded="false">
+      <span class="bt-ic"><svg viewBox="0 0 24 24"><path d="M12 2.8c.7 5 2.5 6.8 7.5 7.5-5 .7-6.8 2.5-7.5 7.5-.7-5-2.5-6.8-7.5-7.5 5-.7 6.8-2.5 7.5-7.5z" fill="currentColor"/></svg></span>
+      <span>BOT COMMANDER</span>
+      <span class="bt-dot" aria-hidden="true"></span>
+    </button>
+    <div class="bot-meta">
+      <button class="meta-pill" type="button" data-action="engine">OPENAI</button>
+      <button class="meta-pill" type="button" data-action="status">OPERATIONAL</button>
+      <button class="meta-pill coin" type="button" data-action="claim-coin">CLAIM $BOT COIN</button>
+    </div>
+
+    <!-- weather + clock -->
+    <div class="hud-right">
+      <button class="hud-weather" type="button" data-action="weather" data-str="weather" title="Weather in Lake Shore, MN">
+        <span class="hud-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 8h11.5a2.8 2.8 0 1 0-2.8-2.8M3 12h16.5a2.8 2.8 0 1 1-2.8 2.8M3 16h8.5"/></svg></span>
+        <span class="hud-txt"><b id="temp">85°F</b><i>HAZE</i></span>
+      </button>
+      <button class="hud-clock" type="button" data-action="clock" title="Toggle 12 / 24 hour clock">
+        <b id="clockTime">4:53 PM</b>
+        <i id="clockDate">THURSDAY, JULY 16,<br>2026</i>
+      </button>
+    </div>
+
+    <!-- top action pills -->
+    <nav class="top-actions" aria-label="Quick actions">
+      <button class="top-pill" type="button" data-action="connect-mobile" data-str="top-mobile">CONNECT MOBILE</button>
+      <button class="top-pill" type="button" data-action="socials" data-str="top-socials">SHOW SOCIALS</button>
+      <button class="top-pill" type="button" data-action="invite" data-str="top-invite">INVITE A FRIEND</button>
+      <button class="top-pill place" type="button" data-action="weather" data-str="top-place">Lake Shore MN</button>
+    </nav>
+
+    <!-- side navigation -->
+    <nav class="nav nav-left" id="navLeft" aria-label="Main navigation"></nav>
+    <nav class="nav nav-right" id="navRight" aria-label="Tools"></nav>
+
+    <button class="edge-toggle left" type="button" data-action="toggle-left" id="edgeLeft" title="Hide left menu" aria-label="Hide left menu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10 6 6 6-6 6"/></svg>
+    </button>
+    <button class="edge-toggle right" type="button" data-action="toggle-right" id="edgeRight" title="Hide right menu" aria-label="Hide right menu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg>
+    </button>
+
+    <!-- Jervus orb -->
+    <button class="orb" id="orb" type="button" data-action="orb" aria-label="Talk to Jervus" title="Talk to Jervus">
+      <canvas id="orbCanvas"></canvas>
+    </button>
+    <p class="orb-say" id="orbSay" aria-live="polite">I’m Jervus, speak to me.</p>
+
+    <!-- ask bar -->
+    <form class="ask" id="ask" autocomplete="off">
+      <input id="askInput" type="text" placeholder="Type to Jervus..." aria-label="Message Jervus" maxlength="160">
+      <button class="send" type="submit" aria-label="Send message" title="Send">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 11.6 20 4.4l-7.2 15.8-1.9-6.7-6.7-1.9z"/><path d="m10.9 13.5 4.5-4.6"/></svg>
+      </button>
+    </form>
+
+    <!-- modes -->
+    <div class="modes" role="group" aria-label="Assistant modes">
+      <button class="chip" type="button" data-mode="classic">CLASSIC</button>
+      <button class="chip active" type="button" data-mode="live">LIVE</button>
+      <button class="chip" type="button" data-mode="standby" data-str="mode-standby"><span class="dot"></span>STANDBY</button>
+      <button class="chip icon-chip" type="button" data-action="mic" id="micBtn" aria-pressed="false" aria-label="Voice input" title="Voice input">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3.5" width="6" height="10.5" rx="3"/><path d="M5.8 11.5a6.2 6.2 0 0 0 12.4 0M12 17.7V21M9.2 21h5.6"/></svg>
+      </button>
+      <button class="chip" type="button" data-action="log" data-str="mode-log">LOG</button>
+    </div>
+
+    <!-- bottom left cluster -->
+    <div class="bottom-left">
+      <div class="signal" title="Link active"><span class="s-dot"></span><span class="s-line"></span><span class="s-dot"></span></div>
+      <button class="commander-btn" type="button" data-action="commander" data-str="mini" aria-haspopup="menu" aria-expanded="false">
+        <span class="dot"></span><span>Bot Commander</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="profile-row">
+        <button class="profile-id" type="button" data-action="profile" title="Open my profile">
+          <img src="assets/img/scott.jpg" alt="Scott"><span id="profileName">Scott</span>
+        </button>
+        <button class="voice-pill" type="button" data-action="mic" id="voicePill" aria-pressed="false" title="Voice input">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3.5" width="6" height="10.5" rx="3"/><path d="M5.8 11.5a6.2 6.2 0 0 0 12.4 0M12 17.7V21M9.2 21h5.6"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <button class="icon-mini" type="button" data-action="sound" id="soundBtn" aria-pressed="true" title="Sound on / off" aria-label="Sound on or off">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 9.5v5h3.3l4.6 3.8V5.7L7.8 9.5H4.5z"/><path d="M15.6 9.3a3.8 3.8 0 0 1 0 5.4M18 7a7 7 0 0 1 0 10"/></svg>
+        </button>
+        <button class="icon-mini" type="button" data-action="daylight" title="Ambient light" aria-label="Ambient light">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.6"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6 7.2 7.2M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- overlays -->
+    <div id="scrim" class="scrim" hidden></div>
+    <aside id="pane" class="pane" hidden role="dialog" aria-modal="true" aria-label="Panel"></aside>
+    <div id="menu" class="menu" hidden role="menu"></div>
+    <div id="toasts" class="toasts" aria-live="polite"></div>
+
+    <div id="lockScreen" class="screen" hidden>
+      <div class="screen-card">
+        <div class="sc-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2.4"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg></div>
+        <h2>Session locked</h2>
+        <p>Scott · Team Alpha<br>Your command center is safe.</p>
+        <button class="btn primary" type="button" data-action="unlock">Unlock session</button>
+      </div>
+    </div>
+
+    <div id="minScreen" class="screen" hidden>
+      <div class="screen-card">
+        <div class="sc-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14"/></svg></div>
+        <h2>Command Center minimized</h2>
+        <p>Jervus keeps running in the background.</p>
+        <button class="btn primary" type="button" data-action="restore">Restore window</button>
+      </div>
+    </div>
+
+    <div id="closeScreen" class="screen" hidden>
+      <div class="screen-card">
+        <div class="sc-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></div>
+        <h2>Session closed</h2>
+        <p>Your workspace and chat are saved.</p>
+        <button class="btn primary" type="button" data-action="reopen">Reopen Command Center</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="app.js?v=5"></script>
+</body>
+</html>
