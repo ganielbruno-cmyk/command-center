@@ -1,0 +1,20 @@
+<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="lg" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8fd4ff"/>
+      <stop offset=".5" stop-color="#6f9bff"/>
+      <stop offset="1" stop-color="#b283ff"/>
+    </linearGradient>
+    <radialGradient id="og" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".45" stop-color="#9bd6ff"/>
+      <stop offset="1" stop-color="#5c6cff"/>
+    </radialGradient>
+  </defs>
+  <path d="M32 3.5 56.5 17.6v26.8L32 60.5 7.5 44.4V17.6L32 3.5z" fill="#070b18" fill-opacity=".86" stroke="url(#lg)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M32 9.6 51.3 20.7v21L32 52.8 12.7 41.7v-21L32 9.6z" stroke="url(#lg)" stroke-opacity=".38" stroke-width="1" stroke-linejoin="round"/>
+  <path d="M20.5 47 32 17.5 43.5 47" stroke="url(#lg)" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M24.6 37.4h3.2M36.2 37.4h3.2" stroke="url(#lg)" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="32" cy="37.4" r="4.6" fill="url(#og)"/>
+  <circle cx="32" cy="37.4" r="8.2" stroke="#8fc8ff" stroke-opacity=".35" stroke-width="1"/>
+</svg>

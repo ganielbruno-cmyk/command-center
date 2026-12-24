@@ -39,20 +39,11 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .string.hot .s-node { fill: #fff; filter: drop-shadow(0 0 6px rgba(130,195,255,1)); }
 .string.hot .s-pulse { opacity: .95; }
 
-/* window bar */
-.winbar { position: absolute; z-index: 20; top: 0; left: 0; right: 0; height: 36px; padding: 0 22px 0 18px; display: flex; align-items: center; justify-content: space-between; background: linear-gradient(180deg, rgba(2,5,10,.82), rgba(2,5,10,.25) 70%, rgba(2,5,10,0)); font-family: var(--font-mono); font-size: 10px; letter-spacing: .18em; color: #b9c8de; }
-.win-title { display: flex; gap: 12px; align-items: center; text-shadow: 0 1px 4px rgba(0,0,0,.8); }
-.win-title em { font-style: normal; color: #cfd9e8; }
-.win-actions { display: flex; align-items: center; gap: 10px; }
-.win-btn { width: 26px; height: 24px; display: grid; place-items: center; border-radius: 6px; color: #c8d4e6; transition: background .2s, color .2s; }
-.win-btn:hover { background: rgba(140, 185, 255, .14); color: #fff; }
-.win-btn.sun { color: #f2b64c; }
-.win-btn.close:hover { background: rgba(255, 90, 90, .28); color: #fff; }
-.win-btn svg { width: 14px; height: 14px; }
-.win-sep { width: 1px; height: 12px; background: rgba(160,190,230,.25); margin: 0 4px; }
-
-/* brand */
-.brand { position: absolute; z-index: 10; left: 202px; top: 50px; pointer-events: none; }
+/* brand + logo */
+.brand { position: absolute; z-index: 10; left: 138px; top: 45px; display: flex; align-items: center; gap: 13px; pointer-events: none; }
+.brand-mark { flex: none; width: 54px; height: 54px; filter: drop-shadow(0 3px 12px rgba(0,0,0,.55)) drop-shadow(0 0 12px rgba(110,160,255,.4)); }
+.brand-mark svg { width: 100%; height: 100%; display: block; }
+.brand-txt { min-width: 0; }
 .brand h1 { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 25px; letter-spacing: .015em; color: #f4f8ff; text-shadow: 0 2px 18px rgba(0,0,0,.65); }
 .brand p { margin: 7px 0 0 2px; font-family: var(--font-mono); font-size: 9px; letter-spacing: .34em; color: #b3c1d6; text-shadow: 0 1px 6px rgba(0,0,0,.7); }
 
@@ -333,6 +324,8 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 
 /* top bar: brand, clock, buttons */
 .cv-top { position: relative; z-index: 3; flex: none; height: 86px; display: flex; align-items: center; gap: 18px; }
+.cv-logo { flex: none; width: 46px; height: 46px; display: block; filter: drop-shadow(0 0 14px rgba(130, 100, 255, .5)); }
+.cv-logo svg { width: 100%; height: 100%; display: block; }
 .cv-brand { min-width: 0; }
 .cv-brand h2 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 21px; letter-spacing: .42em; color: #f5f2ff; text-shadow: 0 0 24px rgba(140, 110, 255, .6); }
 .cv-brand p { margin: 6px 0 0; display: flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 9px; letter-spacing: .3em; color: #a9aed0; }

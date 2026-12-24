@@ -4,8 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Team Alpha · Command Center</title>
+  <link rel="icon" type="image/svg+xml" href="assets/img/logo.svg">
   <link rel="stylesheet" href="assets/fonts/fonts.css">
-  <link rel="stylesheet" href="styles.css?v=13">
+  <link rel="stylesheet" href="styles.css?v=14">
 </head>
 <body>
 <div id="fit">
@@ -15,33 +16,26 @@
     <svg id="strings" viewBox="0 0 1920 1080" aria-hidden="true"></svg>
     <div id="orb-aura"></div>
 
-    <!-- window bar -->
-    <div class="winbar">
-      <div class="win-title"><span>TEAM ALPHA</span><em>V2.35</em></div>
-      <div class="win-actions">
-        <button class="win-btn sun" type="button" data-action="daylight" title="Ambient light" aria-label="Ambient light">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.6"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6 7.2 7.2M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6"/></svg>
-        </button>
-        <button class="win-btn" type="button" data-action="lock" title="Lock session" aria-label="Lock session">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2.4"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>
-        </button>
-        <span class="win-sep"></span>
-        <button class="win-btn" type="button" data-action="minimize" title="Minimize" aria-label="Minimize">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14"/></svg>
-        </button>
-        <button class="win-btn" type="button" data-action="maximize" title="Fullscreen" aria-label="Fullscreen">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
-        </button>
-        <button class="win-btn close" type="button" data-action="close" title="Close" aria-label="Close">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
-        </button>
-      </div>
-    </div>
-
     <!-- brand -->
     <header class="brand">
-      <h1>COMMAND CENTER</h1>
-      <p>OPERATIONAL OVERVIEW</p>
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="blg" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#8fd4ff"/><stop offset=".5" stop-color="#6f9bff"/><stop offset="1" stop-color="#b283ff"/></linearGradient>
+            <radialGradient id="bog" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#9bd6ff"/><stop offset="1" stop-color="#5c6cff"/></radialGradient>
+          </defs>
+          <path d="M32 3.5 56.5 17.6v26.8L32 60.5 7.5 44.4V17.6L32 3.5z" fill="#070b18" fill-opacity=".86" stroke="url(#blg)" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M32 9.6 51.3 20.7v21L32 52.8 12.7 41.7v-21L32 9.6z" stroke="url(#blg)" stroke-opacity=".38" stroke-width="1" stroke-linejoin="round"/>
+          <path d="M20.5 47 32 17.5 43.5 47" stroke="url(#blg)" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M24.6 37.4h3.2M36.2 37.4h3.2" stroke="url(#blg)" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="32" cy="37.4" r="4.6" fill="url(#bog)"/>
+          <circle cx="32" cy="37.4" r="8.2" stroke="#8fc8ff" stroke-opacity=".35" stroke-width="1"/>
+        </svg>
+      </span>
+      <div class="brand-txt">
+        <h1>COMMAND CENTER</h1>
+        <p>OPERATIONAL OVERVIEW</p>
+      </div>
     </header>
 
     <!-- bot commander -->
@@ -142,6 +136,20 @@
     <!-- AI core view: transcript (left), 3D core (middle), system panel (right), ask bar (bottom) -->
     <section id="coreView" class="core-view pre" hidden aria-label="Jervus neural core">
       <header class="cv-top">
+        <span class="cv-logo" aria-hidden="true">
+          <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="clg" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#a8dcff"/><stop offset=".5" stop-color="#8b9bff"/><stop offset="1" stop-color="#c39bff"/></linearGradient>
+              <radialGradient id="cog" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#b3dcff"/><stop offset="1" stop-color="#7c6cff"/></radialGradient>
+            </defs>
+            <path d="M32 3.5 56.5 17.6v26.8L32 60.5 7.5 44.4V17.6L32 3.5z" fill="#0b0a1e" fill-opacity=".86" stroke="url(#clg)" stroke-width="2.4" stroke-linejoin="round"/>
+            <path d="M32 9.6 51.3 20.7v21L32 52.8 12.7 41.7v-21L32 9.6z" stroke="url(#clg)" stroke-opacity=".38" stroke-width="1" stroke-linejoin="round"/>
+            <path d="M20.5 47 32 17.5 43.5 47" stroke="url(#clg)" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M24.6 37.4h3.2M36.2 37.4h3.2" stroke="url(#clg)" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="32" cy="37.4" r="4.6" fill="url(#cog)"/>
+            <circle cx="32" cy="37.4" r="8.2" stroke="#b9aaff" stroke-opacity=".38" stroke-width="1"/>
+          </svg>
+        </span>
         <div class="cv-brand">
           <h2 aria-label="Jervus">J·E·R·V·U·S</h2>
           <p><span class="cv-dot" aria-hidden="true"></span>NEURAL INTERFACE · <b>ONLINE</b></p>
@@ -250,7 +258,7 @@
     </div>
   </div>
 </div>
-<script src="app.js?v=14"></script>
+<script src="app.js?v=15"></script>
 <script type="module" src="core.js?v=5"></script>
 </body>
 </html>

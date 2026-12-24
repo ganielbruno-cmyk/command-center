@@ -2222,7 +2222,7 @@
     const flyAnims = [];
 
     /* 1. every icon on the dashboard flies into the orb */
-    const sel = '.nav-btn, .top-pill, .meta-pill, .bot-title, .hud-weather, .hud-clock, .win-btn, .edge-toggle, .modes .chip, .bottom-left button, .bottom-left .signal, .brand';
+    const sel = '.nav-btn, .top-pill, .meta-pill, .bot-title, .hud-weather, .hud-clock, .edge-toggle, .modes .chip, .bottom-left button, .bottom-left .signal, .brand';
     const parts = $$(sel).map((el) => {
       const r = toStageRect(el);
       return { el, r, d: Math.hypot(cx - (r.x + r.w / 2), cy - (r.y + r.h / 2)) };
