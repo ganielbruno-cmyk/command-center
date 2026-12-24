@@ -6,7 +6,7 @@
   <title>Nomiad · Command Center</title>
   <link rel="icon" type="image/svg+xml" href="assets/img/logo.svg">
   <link rel="stylesheet" href="assets/fonts/fonts.css">
-  <link rel="stylesheet" href="styles.css?v=15">
+  <link rel="stylesheet" href="styles.css?v=16">
 </head>
 <body>
 <div id="fit">
@@ -159,7 +159,7 @@
       </header>
 
       <div class="cv-main">
-        <aside class="hist-side" aria-label="Transcript and saved chats">
+        <aside class="hist-side" aria-label="Open conversation">
           <header class="hs-head">
             <div class="hs-row">
               <b class="hs-kicker">TRANSCRIPT</b>
@@ -171,10 +171,6 @@
             </div>
             <span class="hs-sub" id="chatTitle">ONGOING CONVERSATION</span>
           </header>
-          <div class="hs-hist-wrap">
-            <span class="hs-hist-label">HISTORY</span>
-            <div class="hs-list" id="histList" aria-label="Saved conversations"></div>
-          </div>
           <div class="cs-list" id="chatList" role="log" aria-live="polite" aria-label="Current conversation"></div>
         </aside>
 
@@ -191,17 +187,60 @@
           </div>
         </div>
 
-        <aside class="sys-side" aria-label="System">
-          <header class="sys-head"><b>SYSTEM</b><i class="dot" aria-hidden="true"></i></header>
-          <dl class="sys-rows">
-            <div><dt>BRAIN</dt><dd>Local · GPU core</dd></div>
-            <div><dt>EARS</dt><dd>Browser · en-US</dd></div>
-            <div><dt>VOICE</dt><dd id="sysVoice">Max</dd></div>
-            <div><dt>STATE</dt><dd id="sysState">Idle</dd></div>
-            <div><dt>MEMORY</dt><dd id="sysMem">0 chats</dd></div>
-            <div><dt>ENGINE</dt><dd>Three.js · WebGL</dd></div>
-          </dl>
-          <footer class="sys-foot"><span class="dot" aria-hidden="true"></span><span>LINK ACTIVE</span></footer>
+        <aside class="sys-side" aria-label="Live system panel">
+          <section class="tel-card" aria-label="Systems">
+            <div class="tel-in">
+              <header class="tel-head"><i class="tel-bar" aria-hidden="true"></i><b>SYSTEMS</b><span class="tel-tag"><i aria-hidden="true"></i>LIVE</span></header>
+              <div class="gauges">
+                <div class="gauge" id="gCpu" data-tone="blue" title="Estimated main-thread load: the share of one 60 fps frame that this page spends drawing. Browsers do not expose real CPU use.">
+                  <svg viewBox="0 0 110 110" aria-hidden="true"><circle class="g-track" cx="55" cy="55" r="38"/><circle class="g-fill" cx="55" cy="55" r="38"/></svg>
+                  <div class="g-center"><b class="g-val">--</b></div>
+                  <span class="g-lab">CPU</span>
+                </div>
+                <div class="gauge" id="gMem" data-tone="violet" title="JavaScript memory in use by this page. The ring is scaled to 256 MB. Browsers do not expose system memory.">
+                  <svg viewBox="0 0 110 110" aria-hidden="true"><circle class="g-track" cx="55" cy="55" r="38"/><circle class="g-fill" cx="55" cy="55" r="38"/></svg>
+                  <div class="g-center"><b class="g-val">--</b></div>
+                  <span class="g-lab">MEMORY</span>
+                </div>
+                <div class="gauge" id="gGpu" data-tone="blue" title="WebGL 3D core is on in this browser. Browsers do not report GPU load.">
+                  <svg viewBox="0 0 110 110" aria-hidden="true"><circle class="g-track" cx="55" cy="55" r="38"/><circle class="g-fill" cx="55" cy="55" r="38"/></svg>
+                  <div class="g-center"><b class="g-val">--</b></div>
+                  <span class="g-lab">GPU</span>
+                </div>
+                <div class="gauge off" id="gTemp" data-tone="violet" title="Browsers cannot read device temperature.">
+                  <svg viewBox="0 0 110 110" aria-hidden="true"><circle class="g-track" cx="55" cy="55" r="38"/><circle class="g-fill" cx="55" cy="55" r="38"/></svg>
+                  <div class="g-center"><b class="g-val">N/A</b></div>
+                  <span class="g-lab">TEMP</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="tel-card" aria-label="Network">
+            <div class="tel-in">
+              <header class="tel-head"><i class="tel-bar" aria-hidden="true"></i><b>NETWORK</b><span class="tel-val" id="telNetMs">-- ms</span></header>
+              <div class="net-plot" id="netPlot"><canvas id="netChart" aria-hidden="true"></canvas></div>
+              <p class="net-cap">ROUND-TRIP TIME TO THIS SITE</p>
+            </div>
+          </section>
+
+          <section class="tel-card" aria-label="Status">
+            <div class="tel-in">
+              <header class="tel-head"><i class="tel-bar" aria-hidden="true"></i><b>STATUS</b></header>
+              <dl class="tel-rows">
+                <div><dt>UPTIME</dt><dd id="telUptime">00:00:00</dd></div>
+                <div><dt>FRAME RATE</dt><dd id="telFps">-- FPS</dd></div>
+                <div><dt>THREADS</dt><dd id="telThreads">--</dd></div>
+                <div><dt>NETWORK</dt><dd id="telNet">--</dd></div>
+                <div><dt>PLATFORM</dt><dd id="telPlatform">--</dd></div>
+                <div><dt>ENGINE</dt><dd id="telEngine">--</dd></div>
+                <div><dt>STATE</dt><dd id="sysState">Idle</dd></div>
+                <div><dt>VOICE</dt><dd id="sysVoice">Max</dd></div>
+              </dl>
+            </div>
+          </section>
+
+          <footer class="sys-foot"><span class="dot" aria-hidden="true"></span><span>REAL-TIME DATA · THIS BROWSER</span></footer>
         </aside>
       </div>
 
@@ -238,13 +277,13 @@
       <div class="screen-card">
         <div class="sc-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></div>
         <h2>Session closed</h2>
-        <p>Your workspace and chat are saved.</p>
+        <p>Your workspace is ready when you return.</p>
         <button class="btn primary" type="button" data-action="reopen">Reopen Command Center</button>
       </div>
     </div>
   </div>
 </div>
-<script src="app.js?v=16"></script>
+<script src="app.js?v=17"></script>
 <script type="module" src="core.js?v=6"></script>
 </body>
 </html>

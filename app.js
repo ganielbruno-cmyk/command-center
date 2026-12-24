@@ -78,8 +78,6 @@
     name: 'Michael Mihret',
     bot: 'max',
     clock24: false,
-    sessions: [],
-    sessionId: null,
     leftOff: false,
     rightOff: false,
     todos: [],
@@ -950,7 +948,7 @@
         <p class="p-lead">Welcome back, ${esc(firstWord())}.</p>
         <div class="stats">
           <div class="stat"><span>OPEN TASKS</span><b>${open.length}</b></div>
-          <div class="stat"><span>SAVED CHATS</span><b>${state.sessions.length}</b></div>
+          <div class="stat"><span>AI CONNECTION</span><b class="sm">NONE</b></div>
         </div>
         <p class="sec-label">TODAY'S FOCUS</p>
         ${focus}
@@ -1003,11 +1001,12 @@
         const guides = [
           ['Talk to Max', 'Type in the bar under the orb and press Enter. The chat page opens with your message.'],
           ['Use voice mode', 'Click the orb in the middle of the chat page to turn voice mode on. Click it again to stop. Max listens with your microphone and reads replies aloud.'],
-          ['Keep your chats', 'Every chat is saved in this browser only. Open the list on the left of the chat page to load a past chat, or press NEW CHAT to start one.'],
+          ['Start a new chat', 'The left side of the chat page shows only the open conversation. Press NEW CHAT to clear it. This page keeps no chat history, and a reload clears the conversation too.'],
+          ['Read the live panel', 'The cards on the right of the chat page show live data from this browser. CPU is an estimate from frame time. GPU shows ON when the 3D core is ready. Browsers cannot read temperature.'],
           ['Use the strings', 'Each button has a live string to the orb. Hover a button to light its string. Click it to send a pulse along the string.'],
           ['Change the mode', 'Use CLASSIC, LIVE, and STANDBY under the input. STANDBY dims the orb and slows it down.'],
           ['Hide the side menus', 'Use the small arrows on the left and right edges to hide or show a menu. Strings to hidden buttons fade out.'],
-          ['What Max can answer', 'This page has no AI connection. Max can read the time, your open tasks, and your saved chats.'],
+          ['What Max can answer', 'This page has no AI connection. Max can read the time and your open tasks.'],
         ];
         return `<p class="p-lead">Short guides for the command center.</p>` + guides.map(([t, b]) => `
           <div class="acc"><button class="acc-head" type="button" data-action="acc"><span>${t}</span>${ic('chevDown')}</button><div class="acc-body">${b}</div></div>`).join('');
@@ -1167,10 +1166,6 @@
       return !!(c.getContext('webgl2') || c.getContext('webgl'));
     } catch (_) { return false; }
   }
-  function storageOn() {
-    try { localStorage.setItem('cm-probe', '1'); localStorage.removeItem('cm-probe'); return true; } catch (_) { return false; }
-  }
-
   const DIALOGS = {
     status: {
       side: 'pop', title: 'System Status', sub: 'This browser', icon: 'check', width: 300,
@@ -1180,8 +1175,6 @@
         <div class="conn-row"><span>WebGL core</span><b>${ok(hasWebGL())}</b></div>
         <div class="conn-row"><span>Microphone input</span><b>${ok(!!VoiceSR)}</b></div>
         <div class="conn-row"><span>Speech output</span><b>${ok(!!(window.speechSynthesis && window.SpeechSynthesisUtterance))}</b></div>
-        <div class="conn-row"><span>Chat storage</span><b>${ok(storageOn())}</b></div>
-        <div class="conn-row"><span>Saved chats</span><b>${state.sessions.length}</b></div>
         <div class="conn-row"><span>AI connection</span><b>NONE</b></div>`;
       },
     },
@@ -1361,14 +1354,13 @@
       return open.length ? `You have ${open.length} open task${open.length > 1 ? 's' : ''}. First: ${open[0].text}.` : 'Your to do list is empty. Add a task in the To Do List.';
     }
     if (/\b(chat|chats|history|conversation|conversations)s?\b/.test(t)) {
-      const n = state.sessions.length;
-      return n ? `You have ${n} saved chat${n > 1 ? 's' : ''} in this browser. Open the chat page to see them.` : 'You have no saved chats yet. Send a message to start one.';
+      return 'This page keeps no chat history. Only the open conversation on the left is here. Press NEW CHAT or reload the page to clear it.';
     }
-    if (/who are you|your name|what can you do|\bhelp\b/.test(t)) return `I’m ${bot}, your assistant. I can tell you the time, your open tasks, and your saved chats. ${noAi}`;
+    if (/who are you|your name|what can you do|\bhelp\b/.test(t)) return `I’m ${bot}, your assistant. I can tell you the time and your open tasks. ${noAi}`;
     if (/hello|\bhi\b|\bhey\b|\byo\b|good morning|good evening/.test(t)) return `Hello ${firstWord()}. ${bot} is ready. What do you need?`;
     if (/thank/.test(t)) return `Always a pleasure, ${firstWord()}.`;
     if (/joke/.test(t)) return 'Why did the computer go to the cold room? It had too many frozen apps.';
-    return `${noAi} You can ask about the time, your tasks, or your chats.`;
+    return `${noAi} You can ask about the time or your tasks.`;
   }
 
   function sendMessage(text) {
@@ -1396,11 +1388,10 @@
   function setModeSay() { /* hook kept for clarity */ }
 
   /* ------------------------------------------------------------------ */
-  /* AI core view: launch from the ask bar, chat history, particle core  */
+  /* AI core view: launch from the ask bar, open chat, particle core     */
   /* ------------------------------------------------------------------ */
   const coreView = $('#coreView');
   const coreEl = {
-    histList: $('#histList'),
     chatTitle: $('#chatTitle'),
     stage: $('#coreStage'),
     canvas: $('#coreCanvas'),
@@ -1412,87 +1403,21 @@
     orb: $('#orb'),
     sysState: $('#sysState'),
     sysVoice: $('#sysVoice'),
-    sysMem: $('#sysMem'),
     clock: $('#coreClock'),
     date: $('#coreDate'),
   };
   let coreOpen = false, coreArmed = false, coreBusy = false, launching = false;
   const coreSleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-  /* --- chat history store: conversations saved in localStorage --- */
-  const CHAT_KEY = 'cm-chat-v1';
+  /* --- open conversation: kept in memory only, no chat history --- */
+  let chatMsgs = [];
 
-  function chatSave() {
-    try { localStorage.setItem(CHAT_KEY, JSON.stringify({ sessions: state.sessions, sessionId: state.sessionId })); } catch (err) { /* storage off */ }
-  }
-
-  function chatLoad() {
-    try {
-      const d = JSON.parse(localStorage.getItem(CHAT_KEY) || 'null');
-      if (d && Array.isArray(d.sessions)) {
-        state.sessions = d.sessions.filter((s) => s && typeof s.id === 'string' && !s.id.startsWith('seed-') && Array.isArray(s.msgs));
-        state.sessionId = typeof d.sessionId === 'string' ? d.sessionId : null;
-      }
-    } catch (err) { /* storage off */ }
-  }
+  /* Remove the old saved-chat history from this browser, if any. */
+  try { localStorage.removeItem('cm-chat-v1'); } catch (err) { /* storage off */ }
 
   function chatTitleOf(text) {
     const t = String(text || '').replace(/\s+/g, ' ').trim();
     return t.length > 42 ? t.slice(0, 41) + '…' : (t || 'New chat');
-  }
-
-  function chatNew() {
-    const s = { id: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title: 'New chat', at: Date.now(), msgs: [] };
-    state.sessions.unshift(s);
-    if (state.sessions.length > 40) state.sessions.length = 40;
-    state.sessionId = s.id;
-    return s;
-  }
-
-  function chatCur() {
-    const s = state.sessions.find((x) => x.id === state.sessionId);
-    return s || chatNew();
-  }
-
-  function chatStamp(at) {
-    const d = new Date(at || Date.now());
-    const now = new Date();
-    const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-    if (d.toDateString() === now.toDateString()) return 'Today · ' + time;
-    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' · ' + time;
-  }
-
-  /* Load saved chats. Old sample chats from earlier versions are dropped. */
-  chatLoad();
-
-  function coreRenderSidebar() {
-    const list = coreEl.histList;
-    list.innerHTML = '';
-    const count = state.sessions.length;
-    if (coreEl.sysMem) coreEl.sysMem.textContent = count + (count === 1 ? ' chat' : ' chats');
-    if (!state.sessions.length) {
-      const e = document.createElement('div');
-      e.className = 'hist-empty';
-      e.textContent = 'No saved chats yet. Send a message to start one.';
-      list.appendChild(e);
-      return;
-    }
-    state.sessions.forEach((s) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'hist-item' + (s.id === state.sessionId ? ' active' : '');
-      b.dataset.session = s.id;
-      b.setAttribute('aria-current', s.id === state.sessionId ? 'true' : 'false');
-      const t = document.createElement('b');
-      const first = s.msgs.find((m) => m.who === 'user');
-      t.textContent = (s.title && s.title !== 'New chat') ? s.title : chatTitleOf(first && first.text);
-      const m = document.createElement('span');
-      const n = s.msgs.length;
-      m.textContent = chatStamp(s.at) + ' · ' + n + (n === 1 ? ' message' : ' messages');
-      b.appendChild(t);
-      b.appendChild(m);
-      list.appendChild(b);
-    });
   }
 
   /* Build the WebGL core one time, on the first launch. */
@@ -1509,16 +1434,12 @@
 
   function coreScroll() { coreEl.list.scrollTop = coreEl.list.scrollHeight; }
 
-  function coreAppend(who, text, at, save = true, session = null) {
-    const s = session || chatCur();
-    if (save) {
-      s.msgs.push({ who, text, at });
-      if (s.msgs.length > 200) s.msgs.splice(0, s.msgs.length - 200);
-      s.at = Date.now();
-      if (who === 'user' && (!s.title || s.title === 'New chat')) s.title = chatTitleOf(text);
-      chatSave();
-      coreRenderSidebar();
-      coreEl.chatTitle.textContent = (s.title && s.title !== 'New chat') ? s.title : 'ONGOING CONVERSATION';
+  function coreAppend(who, text, at, keep = true) {
+    if (keep) {
+      const firstUser = who === 'user' && !chatMsgs.some((m) => m.who === 'user');
+      chatMsgs.push({ who, text, at: at || Date.now() });
+      if (chatMsgs.length > 200) chatMsgs.splice(0, chatMsgs.length - 200);
+      if (firstUser) coreEl.chatTitle.textContent = chatTitleOf(text);
     }
     const d = document.createElement('div');
     d.className = 'msg ' + who;
@@ -1530,38 +1451,19 @@
   }
 
   function coreRenderHistory() {
-    const s = chatCur();
     coreEl.list.innerHTML = '';
-    if (!s.msgs.length) {
-      s.msgs.push({ who: 'bot', text: 'Neural link online. The particle core is listening.', at: Date.now() });
-      s.at = Date.now();
-      chatSave();
+    if (!chatMsgs.length) {
+      chatMsgs.push({ who: 'bot', text: 'Neural link online. The particle core is listening.', at: Date.now() });
     }
-    coreEl.chatTitle.textContent = (s.title && s.title !== 'New chat') ? s.title : 'ONGOING CONVERSATION';
-    s.msgs.forEach((m) => coreAppend(m.who, m.text, m.at, false, s));
-    coreRenderSidebar();
+    const first = chatMsgs.find((m) => m.who === 'user');
+    coreEl.chatTitle.textContent = first ? chatTitleOf(first.text) : 'ONGOING CONVERSATION';
+    chatMsgs.forEach((m) => coreAppend(m.who, m.text, m.at, false));
     coreScroll();
-  }
-
-  /* Open a saved conversation from the history bar. */
-  function coreLoadSession(id) {
-    const s = state.sessions.find((x) => x.id === id);
-    if (!s || id === state.sessionId) return;
-    state.sessionId = id;
-    chatSave();
-    coreRenderHistory();
-    blip(720, .05, .03);
-    if (coreOpen && !coreBusy) {
-      if (coreVoice.on) coreVoiceResume();
-      else coreStatus('Core online');
-      coreSetState('idle');
-    }
   }
 
   function coreNewChat() {
     if (coreBusy) { toast('Wait for the reply first.'); return; }
-    chatNew();
-    chatSave();
+    chatMsgs = [];
     coreRenderHistory();
     coreStatus('Core online');
     if (coreOpen) { coreSetState('idle'); if (coreVoice.on) coreVoiceResume(); }
@@ -1734,8 +1636,7 @@
     if (coreBusy) { input.focus(); return; }
     coreBusy = true;
     if (coreVoice.on) coreVoiceAbort();
-    const s = chatCur();
-    coreAppend('user', msg, Date.now(), true, s);
+    coreAppend('user', msg, Date.now());
     state.log.push({ who: 'user', text: msg, at: Date.now() });
     coreStatus('Thinking…', 'think');
     coreSetState('thinking');
@@ -1745,15 +1646,7 @@
     setTimeout(() => {
       const reply = replyFor(msg);
       state.log.push({ who: 'bot', text: reply, at: Date.now() });
-      if (state.sessionId === s.id) {
-        coreAppend('bot', reply, Date.now(), true, s);
-      } else {
-        /* the user moved to another chat while this reply was pending */
-        s.msgs.push({ who: 'bot', text: reply, at: Date.now() });
-        s.at = Date.now();
-        chatSave();
-        coreRenderSidebar();
-      }
+      coreAppend('bot', reply, Date.now());
       setSay(reply, '', 6500);
       blip(1320, .09, .03);
       coreSetState('responding');
@@ -1929,6 +1822,8 @@
 
     const msg = String(firstMsg || '').trim();
     input.value = '';
+    telNetPaint();
+    telPaint();
     coreVoiceHint();
     coreStatus('Core online');
     coreSetState('responding');
@@ -1967,6 +1862,193 @@
     setTimeout(() => {
       if (!coreOpen) coreView.hidden = true;
     }, 480);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Live system panel: real values from this browser                    */
+  /* ------------------------------------------------------------------ */
+  const telEl = {
+    cpu: $('#gCpu'), mem: $('#gMem'), gpu: $('#gGpu'),
+    netMs: $('#telNetMs'), chart: $('#netChart'), plot: $('#netPlot'),
+    uptime: $('#telUptime'), fps: $('#telFps'), threads: $('#telThreads'),
+    net: $('#telNet'), platform: $('#telPlatform'), engine: $('#telEngine'),
+  };
+  const GAUGE_C = 2 * Math.PI * 38;
+  const GAUGE_ARC = GAUGE_C * 0.75;
+  const NET_SAMPLES = 44;
+  const telNet = [];                 /* recent round-trip times in ms; null = failed */
+  let telFrames = 0, telWorkSum = 0, telFpsAt = performance.now(), telFps = 0, telLoad = 0;
+
+  function gaugeSet(el, pct, text) {
+    if (!el) return;
+    const fill = el.querySelector('.g-fill');
+    const val = el.querySelector('.g-val');
+    const v = Math.max(0, Math.min(100, Number(pct) || 0));
+    if (fill) {
+      fill.style.strokeDasharray = GAUGE_ARC.toFixed(2) + ' ' + GAUGE_C.toFixed(2);
+      fill.style.strokeDashoffset = (GAUGE_ARC * (1 - v / 100)).toFixed(2);
+    }
+    if (val && text != null) val.textContent = text;
+  }
+
+  function osName() {
+    const ua = navigator.userAgent || '';
+    const p = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
+    if (/android/i.test(ua)) return 'Android';
+    if (/iphone|ipad|ipod/i.test(ua)) return 'iOS';
+    if (/win/i.test(p)) return 'Windows';
+    if (/mac/i.test(p)) return 'macOS';
+    if (/linux/i.test(p) || /linux/i.test(ua)) return 'Linux';
+    return p || 'Unknown';
+  }
+
+  function engineName() {
+    const ua = navigator.userAgent || '';
+    let m;
+    if ((m = ua.match(/Edg\/(\d+)/))) return 'Blink · Edge ' + m[1];
+    if ((m = ua.match(/OPR\/(\d+)/))) return 'Blink · Opera ' + m[1];
+    if ((m = ua.match(/Chrome\/(\d+)/))) return 'Blink · Chrome ' + m[1];
+    if ((m = ua.match(/Firefox\/(\d+)/))) return 'Gecko · Firefox ' + m[1];
+    if ((m = ua.match(/Version\/(\d+)[\d.]* .*Safari/))) return 'WebKit · Safari ' + m[1];
+    return 'Unknown';
+  }
+
+  function telHeap() {
+    const m = window.performance && window.performance.memory;
+    return m && m.usedJSHeapSize ? m.usedJSHeapSize : null;
+  }
+
+  function telUptime() {
+    const s = Math.floor(performance.now() / 1000);
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+    return [h, m, r].map((n) => String(n).padStart(2, '0')).join(':');
+  }
+
+  function telPaint() {
+    /* CPU: share of a 16.7 ms (60 fps) frame that this page spends drawing */
+    gaugeSet(telEl.cpu, telLoad, Math.round(telLoad) + '%');
+    /* MEMORY: JavaScript heap in use; the ring is scaled to 256 MB */
+    const heap = telHeap();
+    if (heap == null) {
+      gaugeSet(telEl.mem, 0, 'N/A');
+      if (telEl.mem) telEl.mem.classList.add('off');
+    } else {
+      const mb = heap / 1048576;
+      gaugeSet(telEl.mem, mb / 256 * 100, mb >= 1000 ? (mb / 1024).toFixed(1) + ' GB' : Math.round(mb) + ' MB');
+      if (telEl.mem) telEl.mem.classList.remove('off');
+    }
+    if (telEl.uptime) telEl.uptime.textContent = telUptime();
+    if (telEl.fps) telEl.fps.textContent = telFps ? Math.round(telFps) + ' FPS' : '-- FPS';
+    const last = telNet.length ? telNet[telNet.length - 1] : null;
+    if (telEl.netMs) telEl.netMs.textContent = !navigator.onLine ? 'OFFLINE' : (last != null ? last + ' ms' : '-- ms');
+    if (telEl.net) telEl.net.textContent = !navigator.onLine ? 'Offline' : (last != null ? 'Online · ' + last + ' ms' : 'Online');
+  }
+
+  /* one frame from the main loop: count frames and the time spent drawing */
+  function telFrame(now, work) {
+    telFrames++;
+    telWorkSum += work;
+    const span = now - telFpsAt;
+    if (span < 500) return;
+    telFps = telFrames * 1000 / span;
+    const load = Math.max(0, Math.min(100, (telWorkSum / telFrames) / 16.67 * 100));
+    telLoad = telLoad ? telLoad + (load - telLoad) * 0.5 : load;
+    telFrames = 0;
+    telWorkSum = 0;
+    telFpsAt = now;
+    telPaint();
+  }
+
+  /* round-trip time to this site: one small file every 3 seconds */
+  async function telPing() {
+    if (document.visibilityState === 'hidden') return;
+    const t0 = performance.now();
+    let ms = null;
+    try {
+      const res = await fetch('assets/img/logo.svg?ping=' + Date.now(), { cache: 'no-store' });
+      if (!res.ok) throw new Error('bad status');
+      await res.arrayBuffer();
+      ms = Math.max(1, Math.round(performance.now() - t0));
+    } catch (err) { ms = null; }
+    telNet.push(ms);
+    if (telNet.length > NET_SAMPLES) telNet.shift();
+    telNetPaint();
+    telPaint();
+  }
+
+  function telNetPaint() {
+    const cv = telEl.chart;
+    const box = telEl.plot && telEl.plot.getBoundingClientRect();
+    if (!cv || !box || box.width < 2 || box.height < 2) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = box.width, h = box.height;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+      cv.width = Math.round(w * dpr);
+      cv.height = Math.round(h * dpr);
+    }
+    const g = cv.getContext('2d');
+    if (!g) return;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+    /* grid */
+    g.lineWidth = 1;
+    g.strokeStyle = 'rgba(160, 170, 230, .12)';
+    g.setLineDash([3, 5]);
+    for (let i = 1; i <= 3; i++) {
+      const y = Math.round(h * i / 4) + 0.5;
+      g.beginPath(); g.moveTo(6, y); g.lineTo(w - 6, y); g.stroke();
+    }
+    g.setLineDash([]);
+    if (!telNet.length) return;
+    /* scale: 0 at the bottom, at least 60 ms and a little above the peak */
+    const vals = telNet.map((v) => (v == null ? 0 : v));
+    const peak = Math.max(60, ...vals) * 1.18;
+    const x0 = 9, x1 = w - 12, y0 = 10, y1 = h - 9;
+    const step = telNet.length > 1 ? (x1 - x0) / (telNet.length - 1) : 0;
+    const px = (i) => x0 + step * i;
+    const py = (v) => y1 - (Math.min(v, peak) / peak) * (y1 - y0);
+    /* area under the line */
+    const area = g.createLinearGradient(0, y0, 0, y1);
+    area.addColorStop(0, 'rgba(140, 130, 255, .38)');
+    area.addColorStop(1, 'rgba(110, 160, 255, 0)');
+    g.beginPath();
+    g.moveTo(px(0), y1);
+    g.lineTo(px(0), py(vals[0]));
+    for (let i = 1; i < vals.length; i++) {
+      const cx = (px(i - 1) + px(i)) / 2;
+      g.bezierCurveTo(cx, py(vals[i - 1]), cx, py(vals[i]), px(i), py(vals[i]));
+    }
+    g.lineTo(px(vals.length - 1), y1);
+    g.closePath();
+    g.fillStyle = area;
+    g.fill();
+    /* glowing line */
+    const line = g.createLinearGradient(x0, 0, x1, 0);
+    line.addColorStop(0, '#8f7dff');
+    line.addColorStop(0.55, '#9fb4ff');
+    line.addColorStop(1, '#9ad8ff');
+    g.beginPath();
+    g.moveTo(px(0), py(vals[0]));
+    for (let i = 1; i < vals.length; i++) {
+      const cx = (px(i - 1) + px(i)) / 2;
+      g.bezierCurveTo(cx, py(vals[i - 1]), cx, py(vals[i]), px(i), py(vals[i]));
+    }
+    g.strokeStyle = line;
+    g.lineWidth = 2;
+    g.lineJoin = 'round';
+    g.lineCap = 'round';
+    g.shadowColor = 'rgba(140, 170, 255, .9)';
+    g.shadowBlur = 10;
+    g.stroke();
+    g.shadowBlur = 0;
+    /* live dot on the newest sample */
+    const lastI = vals.length - 1;
+    g.beginPath(); g.arc(px(lastI), py(vals[lastI]), 3.4, 0, Math.PI * 2);
+    g.fillStyle = '#eaf3ff';
+    g.shadowColor = 'rgba(150, 190, 255, 1)';
+    g.shadowBlur = 12;
+    g.fill();
+    g.shadowBlur = 0;
   }
 
   /* ------------------------------------------------------------------ */
@@ -2050,11 +2132,6 @@
     if (paneKey) { closePane(); return; }
   });
 
-  coreEl.histList.addEventListener('click', (e) => {
-    const t = e.target instanceof Element ? e.target.closest('[data-session]') : null;
-    if (t) coreLoadSession(t.dataset.session);
-  });
-
   $('#ask').addEventListener('submit', (e) => {
     e.preventDefault();
     const v = $('#askInput').value.trim();
@@ -2076,6 +2153,22 @@
   setInterval(tickClock, 1000);
   updateProfileName();
 
+  /* live system panel: fixed values once, then live values from the page */
+  const telGpuOn = hasWebGL();
+  if (telEl.gpu) {
+    gaugeSet(telEl.gpu, telGpuOn ? 100 : 0, telGpuOn ? 'ON' : 'N/A');
+    telEl.gpu.classList.toggle('off', !telGpuOn);
+  }
+  if (telEl.threads) telEl.threads.textContent = navigator.hardwareConcurrency ? navigator.hardwareConcurrency + ' threads' : 'N/A';
+  if (telEl.platform) telEl.platform.textContent = osName();
+  if (telEl.engine) telEl.engine.textContent = engineName();
+  telPaint();
+  telPing();
+  setInterval(telPing, 3000);
+  window.addEventListener('online', telPaint);
+  window.addEventListener('offline', telPaint);
+  window.addEventListener('resize', telNetPaint);
+
   let lastT = performance.now(), orbT = 0, wobT = 0;
   function frame(now) {
     const dt = Math.min(0.05, Math.max(0.001, (now - lastT) / 1000));
@@ -2084,9 +2177,11 @@
     wobT += dt * (0.45 + 0.55 * orb.speed);
     if (!bgCalm) sceneT += dt;
     orb.energy += (orb.target - orb.energy) * Math.min(1, dt * 2.2);
+    const work0 = performance.now();
     drawBg(dt, sceneT);
     drawOrb(dt, orbT);
     updateStrings(wobT, dt);
+    telFrame(now, performance.now() - work0);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
