@@ -1,4 +1,4 @@
-/* Jervus particle core — GPU particle system built with Three.js / WebGL.
+/* Max particle core — GPU particle system built with Three.js / WebGL.
    Thousands of tiny metallic particles orbit many invisible axes, morph,
    ripple, break away and rejoin. It reacts to the mouse and to the
    assistant state (idle / thinking / responding).

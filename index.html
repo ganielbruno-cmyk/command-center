@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Team Alpha · Command Center</title>
+  <title>Nomiad · Command Center</title>
   <link rel="icon" type="image/svg+xml" href="assets/img/logo.svg">
   <link rel="stylesheet" href="assets/fonts/fonts.css">
-  <link rel="stylesheet" href="styles.css?v=14">
+  <link rel="stylesheet" href="styles.css?v=15">
 </head>
 <body>
 <div id="fit">
@@ -41,34 +41,20 @@
     <!-- bot commander -->
     <button class="bot-title" type="button" data-action="commander" data-str="bot" aria-haspopup="menu" aria-expanded="false">
       <span class="bt-ic"><svg viewBox="0 0 24 24"><path d="M12 2.8c.7 5 2.5 6.8 7.5 7.5-5 .7-6.8 2.5-7.5 7.5-.7-5-2.5-6.8-7.5-7.5 5-.7 6.8-2.5 7.5-7.5z" fill="currentColor"/></svg></span>
-      <span>BOT COMMANDER</span>
+      <span>MAX</span>
       <span class="bt-dot" aria-hidden="true"></span>
     </button>
     <div class="bot-meta">
-      <button class="meta-pill" type="button" data-action="engine">OPENAI</button>
-      <button class="meta-pill" type="button" data-action="status">OPERATIONAL</button>
-      <button class="meta-pill coin" type="button" data-action="claim-coin">CLAIM $BOT COIN</button>
+      <button class="meta-pill" type="button" data-action="status">SYSTEM STATUS</button>
     </div>
 
-    <!-- weather + clock -->
+    <!-- clock -->
     <div class="hud-right">
-      <button class="hud-weather" type="button" data-action="weather" data-str="weather" title="Weather in Lake Shore, MN">
-        <span class="hud-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 8h11.5a2.8 2.8 0 1 0-2.8-2.8M3 12h16.5a2.8 2.8 0 1 1-2.8 2.8M3 16h8.5"/></svg></span>
-        <span class="hud-txt"><b id="temp">85°F</b><i>HAZE</i></span>
-      </button>
       <button class="hud-clock" type="button" data-action="clock" title="Toggle 12 / 24 hour clock">
         <b id="clockTime">4:53 PM</b>
         <i id="clockDate">THURSDAY, JULY 16,<br>2026</i>
       </button>
     </div>
-
-    <!-- top action pills -->
-    <nav class="top-actions" aria-label="Quick actions">
-      <button class="top-pill" type="button" data-action="connect-mobile" data-str="top-mobile">CONNECT MOBILE</button>
-      <button class="top-pill" type="button" data-action="socials" data-str="top-socials">SHOW SOCIALS</button>
-      <button class="top-pill" type="button" data-action="invite" data-str="top-invite">INVITE A FRIEND</button>
-      <button class="top-pill place" type="button" data-action="weather" data-str="top-place">Lake Shore MN</button>
-    </nav>
 
     <!-- side navigation -->
     <nav class="nav nav-left" id="navLeft" aria-label="Main navigation"></nav>
@@ -81,15 +67,15 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg>
     </button>
 
-    <!-- Jervus orb -->
-    <button class="orb" id="orb" type="button" data-action="orb" aria-label="Talk to Jervus" title="Talk to Jervus">
+    <!-- Max orb -->
+    <button class="orb" id="orb" type="button" data-action="orb" aria-label="Talk to Max" title="Talk to Max">
       <canvas id="orbCanvas"></canvas>
     </button>
-    <p class="orb-say" id="orbSay" aria-live="polite">I’m Jervus, speak to me.</p>
+    <p class="orb-say" id="orbSay" aria-live="polite">I’m Max, speak to me.</p>
 
     <!-- ask bar -->
     <form class="ask" id="ask" autocomplete="off">
-      <input id="askInput" type="text" placeholder="Type to Jervus..." aria-label="Message Jervus" maxlength="160">
+      <input id="askInput" type="text" placeholder="Type to Max..." aria-label="Message Max" maxlength="160">
       <button class="send" type="submit" aria-label="Send message" title="Send">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 11.6 20 4.4l-7.2 15.8-1.9-6.7-6.7-1.9z"/><path d="m10.9 13.5 4.5-4.6"/></svg>
       </button>
@@ -110,12 +96,12 @@
     <div class="bottom-left">
       <div class="signal" title="Link active"><span class="s-dot"></span><span class="s-line"></span><span class="s-dot"></span></div>
       <button class="commander-btn" type="button" data-action="commander" data-str="mini" aria-haspopup="menu" aria-expanded="false">
-        <span class="dot"></span><span>Bot Commander</span>
+        <span class="dot"></span><span>Max</span>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
       </button>
       <div class="profile-row">
         <button class="profile-id" type="button" data-action="profile" title="Open my profile">
-          <img src="assets/img/scott.jpg" alt="Scott"><span id="profileName">Scott</span>
+          <span class="avatar-ini" id="profileIni" aria-hidden="true">M</span><span id="profileName">Michael</span>
         </button>
         <button class="voice-pill" type="button" data-action="mic" id="voicePill" aria-pressed="false" title="Voice input">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3.5" width="6" height="10.5" rx="3"/><path d="M5.8 11.5a6.2 6.2 0 0 0 12.4 0M12 17.7V21M9.2 21h5.6"/></svg>
@@ -134,7 +120,7 @@
     <div id="fxLayer" aria-hidden="true"></div>
 
     <!-- AI core view: transcript (left), 3D core (middle), system panel (right), ask bar (bottom) -->
-    <section id="coreView" class="core-view pre" hidden aria-label="Jervus neural core">
+    <section id="coreView" class="core-view pre" hidden aria-label="Max neural core">
       <header class="cv-top">
         <span class="cv-logo" aria-hidden="true">
           <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -151,9 +137,9 @@
           </svg>
         </span>
         <div class="cv-brand">
-          <h2 aria-label="Jervus">J·E·R·V·U·S</h2>
+          <h2 aria-label="Max">M·A·X</h2>
           <p><span class="cv-dot" aria-hidden="true"></span>NEURAL INTERFACE · <b>ONLINE</b></p>
-          <i>Team Alpha v2.35 · local GPU core</i>
+          <i>Nomiad · local GPU core</i>
         </div>
         <div class="cv-clock">
           <b id="coreClock">2:02 PM</b>
@@ -200,8 +186,8 @@
           <div class="core-state" aria-live="polite"><span class="dot"></span><span id="coreStatus">ONLINE</span></div>
           <div class="core-voice-hint" id="coreHint">CLICK THE CORE FOR VOICE MODE</div>
           <div class="core-hud" aria-hidden="true">
-            <span class="ch-tl">JERVUS · PARTICLE CORE</span>
-            <span class="ch-tr">v2.35</span>
+            <span class="ch-tl">MAX · PARTICLE CORE</span>
+            <span class="ch-tr">LOCAL GPU</span>
           </div>
         </div>
 
@@ -210,7 +196,7 @@
           <dl class="sys-rows">
             <div><dt>BRAIN</dt><dd>Local · GPU core</dd></div>
             <div><dt>EARS</dt><dd>Browser · en-US</dd></div>
-            <div><dt>VOICE</dt><dd id="sysVoice">Jervus</dd></div>
+            <div><dt>VOICE</dt><dd id="sysVoice">Max</dd></div>
             <div><dt>STATE</dt><dd id="sysState">Idle</dd></div>
             <div><dt>MEMORY</dt><dd id="sysMem">0 chats</dd></div>
             <div><dt>ENGINE</dt><dd>Three.js · WebGL</dd></div>
@@ -234,7 +220,7 @@
       <div class="screen-card">
         <div class="sc-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2.4"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg></div>
         <h2>Session locked</h2>
-        <p>Scott · Team Alpha<br>Your command center is safe.</p>
+        <p>Michael Mihret · Nomiad<br>Your command center is safe.</p>
         <button class="btn primary" type="button" data-action="unlock">Unlock session</button>
       </div>
     </div>
@@ -243,7 +229,7 @@
       <div class="screen-card">
         <div class="sc-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14"/></svg></div>
         <h2>Command Center minimized</h2>
-        <p>Jervus keeps running in the background.</p>
+        <p>Max keeps running in the background.</p>
         <button class="btn primary" type="button" data-action="restore">Restore window</button>
       </div>
     </div>
@@ -258,7 +244,7 @@
     </div>
   </div>
 </div>
-<script src="app.js?v=15"></script>
-<script type="module" src="core.js?v=5"></script>
+<script src="app.js?v=16"></script>
+<script type="module" src="core.js?v=6"></script>
 </body>
 </html>

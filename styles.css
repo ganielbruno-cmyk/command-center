@@ -57,24 +57,18 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .bot-meta { position: absolute; z-index: 10; left: 50%; top: 103px; transform: translateX(-50%); display: flex; gap: 8px; }
 .meta-pill { height: 19px; padding: 0 10px; border-radius: 6px; background: var(--glass-2); border: 1px solid var(--line); font-family: var(--font-mono); font-size: 9px; letter-spacing: .14em; color: #d3dff0; display: inline-flex; align-items: center; transition: .2s; white-space: nowrap; }
 .meta-pill:hover { border-color: var(--line-strong); color: #fff; background: rgba(20,34,58,.8); }
-.meta-pill.coin { color: #ffe9b8; border-color: rgba(240, 196, 110, .3); }
-.meta-pill.coin:hover { box-shadow: 0 0 16px rgba(240, 190, 90, .3); border-color: rgba(240, 196, 110, .7); }
 
 /* hud right */
 .hud-right { position: absolute; z-index: 10; right: 42px; top: 58px; display: flex; align-items: flex-start; gap: 30px; }
-.hud-weather { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 10px; text-align: left; transition: background .2s; }
-.hud-weather:hover { background: rgba(130,175,255,.12); }
-.hud-weather .hud-ic { color: #dfe9f8; display: grid; place-items: center; }
-.hud-weather .hud-ic svg { width: 25px; height: 25px; }
 .hud-weather b, .hud-clock b { display: block; font-family: var(--font-display); font-weight: 600; font-size: 19px; line-height: 1; color: #f5f9ff; letter-spacing: .02em; }
-.hud-weather i, .hud-clock i { display: block; margin-top: 6px; font-style: normal; font-family: var(--font-mono); font-size: 9px; letter-spacing: .2em; color: #adbcd2; }
+.hud-clock i { display: block; margin-top: 6px; font-style: normal; font-family: var(--font-mono); font-size: 9px; letter-spacing: .2em; color: #adbcd2; }
 .hud-clock { text-align: right; padding: 6px 8px; border-radius: 10px; transition: background .2s; min-width: 146px; }
 .hud-clock:hover { background: rgba(130,175,255,.12); }
 .hud-clock b { font-size: 21px; }
 .hud-clock i { font-size: 8px; line-height: 1.55; letter-spacing: .16em; }
 
 /* top action pills */
-.top-actions { position: absolute; z-index: 10; left: 50%; top: 131px; width: 1504px; transform: translateX(-50%); display: flex; justify-content: space-between; }
+.top-actions { display: none; }
 .top-pill { height: 23px; min-width: 178px; padding: 0 22px; border-radius: 7px; background: rgba(10, 17, 30, .55); border: 1px solid var(--line); backdrop-filter: blur(8px); font-family: var(--font-ui); font-weight: 700; font-size: 11px; letter-spacing: .2em; color: #edf4ff; transition: .25s; text-shadow: 0 1px 4px rgba(0,0,0,.6); white-space: nowrap; }
 .top-pill:hover { border-color: var(--line-strong); background: rgba(22, 38, 64, .7); box-shadow: 0 0 20px rgba(80, 150, 255, .28); color: #fff; }
 .top-pill:active { transform: translateY(1px); }
@@ -146,8 +140,9 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .profile-row { display: flex; align-items: center; gap: 8px; }
 .profile-id { display: flex; align-items: center; gap: 7px; padding: 2px 6px 2px 2px; border-radius: 14px; transition: background .2s; }
 .profile-id:hover { background: rgba(130,175,255,.12); }
-.profile-id img { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; border: 1px solid rgba(160, 200, 255, .45); box-shadow: 0 0 10px rgba(70, 140, 255, .35); }
 .profile-id span { font-size: 12px; font-weight: 500; color: #cfdbec; }
+.avatar-ini { flex: none; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(150deg, rgba(90, 150, 255, .45), rgba(120, 90, 220, .45)); border: 1px solid rgba(160, 200, 255, .5); box-shadow: 0 0 10px rgba(70, 140, 255, .35); font-family: var(--font-display); font-weight: 700; font-size: 10px; letter-spacing: .02em; color: #f2f7ff; }
+.avatar-ini.big { width: 62px; height: 62px; border-radius: 18px; font-size: 24px; box-shadow: 0 0 22px rgba(60, 130, 255, .35); }
 .voice-pill { height: 22px; padding: 0 6px 0 8px; border-radius: 11px; display: flex; align-items: center; gap: 4px; background: rgba(9, 16, 29, .62); border: 1px solid var(--line); color: #d4e0f2; transition: .22s; }
 .voice-pill svg { width: 12px; height: 12px; }
 .voice-pill svg:last-child { width: 10px; height: 10px; color: #93a8c4; }

@@ -1,4 +1,4 @@
-/* Team Alpha · Command Center — frontend logic */
+/* Nomiad · Command Center — frontend logic */
 (() => {
   'use strict';
 
@@ -35,7 +35,6 @@
     copy: '<rect x="8" y="8" width="11" height="11" rx="2.4"/><path d="M16 8V6.4A2.4 2.4 0 0 0 13.6 4H6.4A2.4 2.4 0 0 0 4 6.4v7.2A2.4 2.4 0 0 0 6.4 16H8"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     phone: '<path d="M5.2 4.5h3.3l1.6 4-2 1.4a11 11 0 0 0 6 6l1.4-2 4 1.6v3.3a1.5 1.5 0 0 1-1.6 1.5C10 19.6 4.4 14 3.7 6.1a1.5 1.5 0 0 1 1.5-1.6z"/>',
-    coin: '<circle cx="12" cy="12" r="8.5"/><path d="M14.8 9.3c-.5-.9-1.5-1.4-2.8-1.4-1.7 0-2.9.8-2.9 2 0 1.3 1.1 1.7 2.9 2 1.8.3 2.9.7 2.9 2 0 1.2-1.2 2-2.9 2-1.3 0-2.4-.5-2.9-1.5M12 6.4v1.5M12 16.1v1.5"/>',
     refresh: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4.2h-4.2"/>',
     log: '<path d="M5 6.5h14M5 12h14M5 17.5h9"/>',
   };
@@ -66,24 +65,8 @@
   };
 
   const BOTS = {
-    jervus: { name: 'Jervus', role: 'Commander', idle: 'I’m Jervus, speak to me.', type: 'Type to Jervus...' },
-    atlas: { name: 'Atlas', role: 'Sales', idle: 'Atlas here. Let’s close deals.', type: 'Type to Atlas...' },
-    nova: { name: 'Nova', role: 'Content', idle: 'Nova ready. What shall we create?', type: 'Type to Nova...' },
+    max: { name: 'Max', role: 'Assistant', idle: 'I’m Max, speak to me.', type: 'Type to Max...' },
   };
-
-  const SOCIALS = [
-    ['X', 'x.com', 'https://x.com/'],
-    ['Instagram', 'instagram.com', 'https://www.instagram.com/'],
-    ['YouTube', 'youtube.com', 'https://www.youtube.com/'],
-    ['TikTok', 'tiktok.com', 'https://www.tiktok.com/'],
-    ['LinkedIn', 'linkedin.com', 'https://www.linkedin.com/'],
-  ];
-
-  const NEWS = [
-    ['TECHDAILY', '2H AGO', 'AI assistants move into small business', 'New command-style dashboards put one assistant in front of every tool a small team uses.'],
-    ['MARKET WATCH', '5H AGO', 'Retreat bookings climb 18% this summer', 'Mountain lodges near Lake Superior report the strongest June and July in five years.'],
-    ['LAKE SHORE JOURNAL', '1D AGO', 'Summer festival returns on July 24', 'The lakeside festival brings live music, food stalls, and a night market to the harbor.'],
-  ];
 
   const state = {
     nav: 'home',
@@ -92,32 +75,22 @@
     listening: false,
     sound: true,
     light: 0,
-    name: 'Scott Anderson',
-    bot: 'jervus',
-    personality: 'calm',
+    name: 'Michael Mihret',
+    bot: 'max',
     clock24: false,
     sessions: [],
     sessionId: null,
-    coin: 1250,
-    coinClaimed: false,
     leftOff: false,
     rightOff: false,
-    campaigns: [
-      { id: 'winter', name: 'Winter Escape', meta: '2,400 clicks · 148 leads', status: 'live' },
-      { id: 'promo', name: 'Lake Shore Promo', meta: 'Starts Jul 18 · 3 posts', status: 'live' },
-      { id: 'email', name: 'Email · July Offers', meta: 'Draft · 1,200 readers', status: 'draft' },
-    ],
-    todos: [
-      { text: 'Confirm the Northwind proposal', done: false },
-      { text: 'Review the Winter Escape campaign', done: false },
-      { text: 'Record a short lodge tour reel', done: false },
-      { text: 'Reply to Dana about the booking', done: true },
-      { text: 'Order new fireplace logs', done: true },
-    ],
+    todos: [],
     log: [],
   };
 
-  const firstWord = () => (state.name.trim().split(/\s+/)[0] || 'Scott');
+  const firstWord = () => (state.name.trim().split(/\s+/)[0] || 'Michael');
+  const initials = () => {
+    const w = state.name.trim().split(/\s+/).filter(Boolean);
+    return ((w[0] || 'M')[0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase();
+  };
 
   /* ------------------------------------------------------------------ */
   /* Small utilities                                                     */
@@ -882,15 +855,8 @@
   const scrimEl = $('#scrim');
   let paneKey = null;
   let paneTimer = null;
-  let buildInt = null;
-  let callInt = null;
-  let activeCall = null;
 
-  function stopPaneTimers() {
-    if (buildInt) { clearInterval(buildInt); buildInt = null; }
-    if (callInt) { clearInterval(callInt); callInt = null; }
-    activeCall = null;
-  }
+  function stopPaneTimers() { /* no panel timers to stop */ }
 
   function openPane(opts) {
     clearTimeout(paneTimer);
@@ -977,16 +943,17 @@
       title: 'Home', sub: 'Operational overview', icon: 'home',
       html: () => {
         const open = state.todos.filter((t) => !t.done);
+        const focus = open.length
+          ? `<ul class="plain">${open.slice(0, 3).map((t) => `<li>${esc(t.text)}</li>`).join('')}</ul>`
+          : '<p class="empty" style="padding:10px 2px;text-align:left">No open tasks. Add one in the To Do List.</p>';
         return `
-        <p class="p-lead">Welcome back, ${esc(firstWord())}. All systems are calm and clear.</p>
+        <p class="p-lead">Welcome back, ${esc(firstWord())}.</p>
         <div class="stats">
           <div class="stat"><span>OPEN TASKS</span><b>${open.length}</b></div>
-          <div class="stat"><span>NEW LEADS</span><b>12</b></div>
-          <div class="stat"><span>DRAFTS</span><b>3</b></div>
-          <div class="stat"><span>REVENUE</span><b>$12.4k</b></div>
+          <div class="stat"><span>SAVED CHATS</span><b>${state.sessions.length}</b></div>
         </div>
         <p class="sec-label">TODAY'S FOCUS</p>
-        <ul class="plain">${open.slice(0, 3).map((t) => `<li>${esc(t.text)}</li>`).join('')}</ul>
+        ${focus}
         <div class="p-actions">
           <button class="btn primary" type="button" data-nav="todo">Open to do list</button>
           <button class="btn" type="button" data-action="focus-ask">Ask ${BOTS[state.bot].name}</button>
@@ -995,54 +962,15 @@
     },
     business: {
       title: 'Business', sub: 'Revenue & deals', icon: 'business',
-      html: () => `
-        <p class="p-lead">Revenue is up 18% this month. Two deals need a nudge.</p>
-        <div class="big-stat"><b>$12,480</b><span>+18% vs last month</span></div>
-        <div class="bar-row"><span>Monthly goal</span><b>62%</b></div>
-        <div class="bar" style="margin-bottom:4px"><i style="width:62%"></i></div>
-        <p class="sec-label">OPEN DEALS</p>
-        <div class="rows" id="dealRows">
-          <div class="row"><div><b>Northwind Retreat</b><span>Proposal sent · $12,000</span></div><em class="tag">Proposal</em></div>
-          <div class="row"><div><b>Pinewood Cabins</b><span>Negotiation · $8,500</span></div><em class="tag warm">Negotiation</em></div>
-          <div class="row"><div><b>Lakeside Events</b><span>Discovery · $4,200</span></div><em class="tag">Discovery</em></div>
-        </div>
-        <div class="p-actions">
-          <button class="btn primary" type="button" data-action="new-deal">${ic('plus')}New deal</button>
-          <button class="btn" type="button" data-action="draft-followup">Draft follow-up</button>
-        </div>`,
+      html: () => `<p class="empty">No deals yet.<br>No sales or accounting tool is connected to this page.</p>`,
     },
     marketing: {
       title: 'Marketing', sub: 'Campaigns', icon: 'marketing',
-      html: () => `
-        <p class="p-lead">2,400 clicks and 148 leads this week across live campaigns.</p>
-        <p class="sec-label">CAMPAIGNS</p>
-        <div class="rows">${state.campaigns.map((c) => {
-          const tag = c.status === 'live' ? '<em class="tag green">Live</em>' : c.status === 'paused' ? '<em class="tag muted">Paused</em>' : c.status === 'sent' ? '<em class="tag green">Sent</em>' : '<em class="tag warm">Draft</em>';
-          const btn = c.status === 'live' ? `<button class="btn sm" type="button" data-action="toggle-campaign" data-id="${c.id}">Pause</button>`
-            : c.status === 'paused' ? `<button class="btn sm" type="button" data-action="toggle-campaign" data-id="${c.id}">Resume</button>`
-            : c.status === 'draft' ? `<button class="btn sm primary" type="button" data-action="send-campaign" data-id="${c.id}">Send</button>`
-            : '<button class="btn sm" type="button" disabled>Sent ✓</button>';
-          return `<div class="row"><div><b>${esc(c.name)}</b><span>${esc(c.meta)}</span></div><div style="display:flex;align-items:center;gap:8px;flex:none">${tag}${btn}</div></div>`;
-        }).join('')}</div>
-        <div class="p-actions"><button class="btn primary" type="button" data-action="new-campaign">${ic('plus')}New campaign</button></div>`,
+      html: () => `<p class="empty">No campaigns yet.<br>No marketing tool is connected to this page.</p>`,
     },
     content: {
       title: 'Content Forge', sub: 'Drafts & generation', icon: 'content',
-      html: () => {
-        const drafts = ['Blog · 5 Winter Getaways', 'Reel · Behind the Lodge', 'Email · July Offers'];
-        return `
-        <p class="p-lead">Three drafts are waiting. ${BOTS[state.bot].name} can write the first pass for you.</p>
-        <div class="rows">${drafts.map((d) => `
-          <div class="row">
-            <div><b>${esc(d)}</b><span>Draft · not started</span></div>
-            <div style="display:flex;align-items:center;gap:8px;flex:none">
-              <em class="tag muted">New</em>
-              <button class="btn sm primary" type="button" data-action="forge" data-title="${esc(d)}">Generate</button>
-            </div>
-          </div>`).join('')}
-        </div>
-        <p class="center-note" style="text-align:left">Generated drafts appear in the same list, ready to edit.</p>`;
-      },
+      html: () => `<p class="empty">No drafts yet.<br>Content Forge needs an AI connection. None is set up on this page.</p>`,
     },
     myai: {
       title: 'My AI', sub: 'Assistant settings', icon: 'myai',
@@ -1053,24 +981,19 @@
           <span class="pane-ic" style="width:52px;height:52px;border-radius:16px">${ic('star')}</span>
           <div><b>${b.name}</b><span>${b.role} · Online</span></div>
         </div>
-        <p class="sec-label">PERSONALITY</p>
-        <div class="chips">
-          ${['Calm', 'Sharp', 'Warm'].map((p) => `<button class="chip ${state.personality === p.toLowerCase() ? 'sel' : ''}" type="button" data-action="personality" data-p="${p.toLowerCase()}">${p.toUpperCase()}</button>`).join('')}
-        </div>
         <p class="sec-label">ASSISTANT MODE</p>
         <div class="chips">
           ${['classic', 'live', 'standby'].map((m) => `<button class="chip ${state.mode === m ? 'sel' : ''}" type="button" data-mode="${m}">${m.toUpperCase()}</button>`).join('')}
         </div>
-        <p class="sec-label">VOICE</p>
+        <p class="sec-label">SOUND</p>
         <div class="rows">
           <div class="row">
-            <div><b>Voice replies</b><span>${state.sound ? 'On · soft chime and blips' : 'Off · silent mode'}</span></div>
+            <div><b>Interface sounds</b><span>${state.sound ? 'On · soft chimes and blips' : 'Off · silent mode'}</span></div>
             <button class="btn sm" type="button" data-action="sound">${state.sound ? 'Turn off' : 'Turn on'}</button>
           </div>
         </div>
         <div class="p-actions">
           <button class="btn" type="button" data-action="log">${ic('log')}Open log</button>
-          <button class="btn" type="button" data-action="clear-memory">Clear memory</button>
         </div>`;
       },
     },
@@ -1078,36 +1001,21 @@
       title: "How To's", sub: 'Quick guides', icon: 'howto',
       html: () => {
         const guides = [
-          ['Talk to Jervus', 'Type in the bar under the orb and press Enter. You can also press the mic button to enter listening mode.'],
+          ['Talk to Max', 'Type in the bar under the orb and press Enter. The chat page opens with your message.'],
+          ['Use voice mode', 'Click the orb in the middle of the chat page to turn voice mode on. Click it again to stop. Max listens with your microphone and reads replies aloud.'],
+          ['Keep your chats', 'Every chat is saved in this browser only. Open the list on the left of the chat page to load a past chat, or press NEW CHAT to start one.'],
           ['Use the strings', 'Each button has a live string to the orb. Hover a button to light its string. Click it to send a pulse along the string.'],
-          ['Claim your $BOT coin', 'Tap CLAIM $BOT COIN in the top bar, then claim your daily reward. The balance is kept for this session.'],
-          ['Switch the commander', 'Open Bot Commander at the top or bottom left. Pick Jervus, Atlas, or Nova. The orb voice and the input placeholder change with it.'],
           ['Change the mode', 'Use CLASSIC, LIVE, and STANDBY under the input. STANDBY dims the orb and slows it down.'],
           ['Hide the side menus', 'Use the small arrows on the left and right edges to hide or show a menu. Strings to hidden buttons fade out.'],
+          ['What Max can answer', 'This page has no AI connection. Max can read the time, your open tasks, and your saved chats.'],
         ];
         return `<p class="p-lead">Short guides for the command center.</p>` + guides.map(([t, b]) => `
           <div class="acc"><button class="acc-head" type="button" data-action="acc"><span>${t}</span>${ic('chevDown')}</button><div class="acc-body">${b}</div></div>`).join('');
       },
     },
     website: {
-      title: 'Website Builder', sub: 'teamalpha.site', icon: 'website',
-      html: () => `
-        <div class="row" style="margin-bottom:12px">
-          <div><b>teamalpha.site</b><span>Last published 2 hours ago</span></div>
-          <em class="tag green" id="buildTag">Live</em>
-        </div>
-        <div class="bar-row"><span id="buildPctLabel">Build status</span><b id="buildPct">100%</b></div>
-        <div class="bar" id="buildBar" style="margin-bottom:14px"><i style="width:100%"></i></div>
-        <p class="sec-label">SITE HEALTH</p>
-        <div class="rows">
-          <div class="row"><div><b>Domain</b><span>teamalpha.site · connected</span></div><em class="tag green">OK</em></div>
-          <div class="row"><div><b>SSL certificate</b><span>Valid for 83 more days</span></div><em class="tag green">OK</em></div>
-          <div class="row"><div><b>Pages</b><span>Home, Retreats, About, Gallery, Blog, Contact</span></div><em class="tag">6 live</em></div>
-        </div>
-        <div class="p-actions">
-          <button class="btn primary" type="button" data-action="rebuild">${ic('refresh')}Rebuild site</button>
-          <button class="btn" type="button" data-action="preview-site">Preview</button>
-        </div>`,
+      title: 'Website Builder', sub: 'Sites', icon: 'website',
+      html: () => `<p class="empty">No website connected yet.<br>No site builder is connected to this page.</p>`,
     },
     todo: {
       title: 'To Do List', sub: 'Today’s tasks', icon: 'todo',
@@ -1118,11 +1026,11 @@
         return `
         <div class="bar-row"><span><b style="font-weight:600;color:#eaf2ff">${done}</b> of ${total} done</span><b>${pct}%</b></div>
         <div class="bar" style="margin-bottom:14px"><i style="width:${pct}%"></i></div>
-        <div class="todo-list">${state.todos.map((t, i) => `
+        <div class="todo-list">${total ? state.todos.map((t, i) => `
           <div class="todo ${t.done ? 'done' : ''}">
             <button class="todo-check" type="button" data-action="todo" data-i="${i}" aria-pressed="${t.done}" aria-label="Toggle task">${ic('check')}</button>
             <span class="todo-txt">${esc(t.text)}</span>
-          </div>`).join('')}
+          </div>`).join('') : '<p class="empty">No tasks yet. Add your first task below.</p>'}
         </div>
         <form class="todo-new" data-form="add-todo" autocomplete="off">
           <input id="todoInput" type="text" placeholder="Add a task..." maxlength="80" aria-label="New task">
@@ -1131,27 +1039,8 @@
       },
     },
     calling: {
-      title: 'True Calling', sub: 'Callbacks due', icon: 'calling',
-      html: () => {
-        const contacts = [
-          ['Dana Whitfield', 'Booking · +1 (218) 555-0142'],
-          ['Marcus Lee', 'Northwind Retreat · +1 (612) 555-0188'],
-          ['Priya Shah', 'Lakeside Events · +1 (952) 555-0119'],
-        ];
-        return `
-        <div class="call-box" id="callBox" hidden>
-          <span class="cb-dot"></span>
-          <div><b id="callWho">—</b><span>On call · <span id="callTime">00:00</span></span></div>
-          <button class="btn sm" type="button" data-action="end-call">End call</button>
-        </div>
-        <p class="p-lead">Two callbacks are due today. Line 1 is free.</p>
-        <div class="rows">${contacts.map(([name, meta]) => `
-          <div class="row">
-            <div><b>${name}</b><span>${meta}</span></div>
-            <button class="btn sm primary" type="button" data-action="call" data-call="${name}" data-callid="1">${ic('phone')}Call</button>
-          </div>`).join('')}
-        </div>`;
-      },
+      title: 'True Calling', sub: 'Contacts', icon: 'calling',
+      html: () => `<p class="empty">No contacts yet.<br>This page has no phone connection, so calls cannot be placed from here.</p>`,
     },
     planner: {
       title: 'Business Planner', sub: 'Goals & week', icon: 'planner',
@@ -1162,48 +1051,22 @@
         return `
         <div class="week">${days.map((x, i) => `<span class="${i === d ? 'today' : ''}" title="${full[i]}">${x}</span>`).join('')}</div>
         <p class="sec-label">QUARTER GOALS</p>
-        <div class="goals">
-          <div><div class="bar-row"><span>Revenue to $50k</span><b>62%</b></div><div class="bar"><i style="width:62%"></i></div></div>
-          <div><div class="bar-row"><span>10 new partnerships</span><b>40%</b></div><div class="bar"><i style="width:40%"></i></div></div>
-          <div><div class="bar-row"><span>Launch the Lakeside podcast</span><b>25%</b></div><div class="bar"><i style="width:25%"></i></div></div>
-        </div>
-        <div class="p-actions"><button class="btn primary" type="button" data-action="plan-week">Plan my week</button></div>`;
+        <p class="empty">No goals set yet.<br>Goals are not saved on this page.</p>`;
       },
     },
     profile: {
       title: 'My Profile', sub: 'Account', icon: 'profile',
       html: () => `
-        <div class="prof"><img src="assets/img/scott.jpg" alt="${esc(state.name)}"><div><b>${esc(state.name)}</b><span>Owner · Team Alpha</span></div></div>
-        <dl class="kv">
-          <dt>EMAIL</dt><dd>scott@teamalpha.app</dd>
-          <dt>LOCATION</dt><dd>Lake Shore, MN</dd>
-          <dt>PLAN</dt><dd>Alpha Pro · renews Aug 1</dd>
-          <dt>MEMBER SINCE</dt><dd>March 2024</dd>
-        </dl>
+        <div class="prof"><span class="avatar-ini big" aria-hidden="true">${esc(initials())}</span><div><b>${esc(state.name)}</b><span>Owner · Nomiad</span></div></div>
         <p class="sec-label">DISPLAY NAME</p>
         <form class="todo-new" data-form="save-name" autocomplete="off" style="margin-top:0">
           <input id="nameInput" class="field" type="text" value="${esc(state.name)}" maxlength="40" aria-label="Display name" placeholder="Display name">
           <button class="btn primary" type="submit">Save</button>
-        </form>
-        <div class="p-actions">
-          <button class="btn" type="button" data-action="copy-email">${ic('copy')}Copy email</button>
-        </div>`,
+        </form>`,
     },
     news: {
       title: 'News Center', sub: 'Your feed', icon: 'news',
-      html: () => `
-        <div class="bar-row" style="align-items:center;margin-bottom:10px">
-          <span id="newsUpd">Updated just now</span>
-          <button class="btn sm" type="button" data-action="refresh-news">${ic('refresh')}Refresh</button>
-        </div>
-        ${NEWS.map(([src, ago, title, body]) => `
-          <div class="acc article">
-            <button class="acc-head" type="button" data-action="acc">
-              <span><span class="acc-meta">${src} · ${ago}</span>${title}</span>
-              ${ic('chevDown')}
-            </button>
-            <div class="acc-body">${body}</div>
-          </div>`).join('')}`,
+      html: () => `<p class="empty">No news sources connected yet.<br>Stories will show here when a feed is added.</p>`,
     },
     log: {
       title: 'Conversation Log', sub: 'This session', icon: 'log',
@@ -1261,7 +1124,7 @@
   function openCommanderMenu(anchor) {
     if (menuOpen) { closeMenu(); return; }
     clearTimeout(menuTimer);
-    menuEl.innerHTML = '<div class="menu-label">SELECT COMMANDER</div>' + Object.entries(BOTS).map(([id, b]) => `
+    menuEl.innerHTML = '<div class="menu-label">ASSISTANT</div>' + Object.entries(BOTS).map(([id, b]) => `
       <button class="menu-item ${id === state.bot ? 'active' : ''}" type="button" role="menuitem" data-bot="${id}">
         <span class="mi-dot"></span>
         <span><b>${b.name}</b><span>${b.role}</span></span>
@@ -1292,114 +1155,35 @@
     blip(680, .06, .035);
     burstString('bot');
     orbExcite(0.35);
-    toast(`Commander switched to ${b.name} · ${b.role}`);
+    toast(`${b.name} · ${b.role}`);
   }
 
   /* ------------------------------------------------------------------ */
   /* Dialogs & popovers                                                  */
   /* ------------------------------------------------------------------ */
-  function drawQR(cv) {
-    const N = 25, ctx = cv.getContext('2d');
-    cv.width = N; cv.height = N;
-    ctx.fillStyle = '#eaf2ff'; ctx.fillRect(0, 0, N, N);
-    const r = rng(4821);
-    const cells = [];
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) cells[y * N + x] = r() > 0.52;
-    const finder = (ox, oy) => {
-      for (let y = -1; y <= 7; y++) for (let x = -1; x <= 7; x++) {
-        const xx = ox + x, yy = oy + y;
-        if (xx < 0 || yy < 0 || xx >= N || yy >= N) continue;
-        if (x < 0 || y < 0 || x > 6 || y > 6) { cells[yy * N + xx] = false; continue; }
-        const edge = x === 0 || y === 0 || x === 6 || y === 6;
-        const core = x >= 2 && x <= 4 && y >= 2 && y <= 4;
-        cells[yy * N + xx] = edge || core;
-      }
-    };
-    finder(0, 0); finder(N - 7, 0); finder(0, N - 7);
-    ctx.fillStyle = '#0a1526';
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (cells[y * N + x]) ctx.fillRect(x, y, 1, 1);
+    function hasWebGL() {
+    try {
+      const c = document.createElement('canvas');
+      return !!(c.getContext('webgl2') || c.getContext('webgl'));
+    } catch (_) { return false; }
+  }
+  function storageOn() {
+    try { localStorage.setItem('cm-probe', '1'); localStorage.removeItem('cm-probe'); return true; } catch (_) { return false; }
   }
 
   const DIALOGS = {
-    weather: {
-      side: 'center', title: 'Lake Shore, MN', sub: 'Current weather', icon: 'weather',
-      html: `
-        <p class="p-lead">Warm and hazy over the lake. Light wind from the south-west.</p>
-        <div class="big-stat"><b>85°F</b><span>Haze · feels like 89°</span></div>
-        <dl class="kv" style="margin-bottom:14px">
-          <dt>HUMIDITY</dt><dd>54%</dd>
-          <dt>WIND</dt><dd>8 mph SW</dd>
-          <dt>VISIBILITY</dt><dd>10 mi</dd>
-          <dt>SUNSET</dt><dd>8:42 PM</dd>
-        </dl>
-        <p class="sec-label">5-DAY FORECAST</p>
-        <div class="rows">
-          <div class="row"><div><b>Friday</b><span>Hazy sun</span></div><em class="tag warm">86° / 64°</em></div>
-          <div class="row"><div><b>Saturday</b><span>Afternoon storms</span></div><em class="tag">82° / 61°</em></div>
-          <div class="row"><div><b>Sunday</b><span>Clear and cool</span></div><em class="tag">79° / 58°</em></div>
-          <div class="row"><div><b>Monday</b><span>Mostly sunny</span></div><em class="tag warm">84° / 62°</em></div>
-          <div class="row"><div><b>Tuesday</b><span>Hot and bright</span></div><em class="tag warm">88° / 66°</em></div>
-        </div>`,
-    },
-    engine: {
-      side: 'pop', title: 'AI Engine', sub: 'Connection', icon: 'star', width: 300,
-      html: () => `
-        <div class="conn-row"><span>Engine</span><b>GPT · ONLINE</b></div>
-        <div class="conn-row"><span>Latency</span><b id="engLat">42 ms</b></div>
-        <div class="conn-row"><span>Assistant</span><b>${BOTS[state.bot].name.toUpperCase()}</b></div>
-        <div class="conn-row"><span>Mode</span><b>${state.mode.toUpperCase()}</b></div>
-        <div class="p-actions"><button class="btn sm primary" type="button" data-action="check-engine">${ic('refresh')}Check again</button></div>`,
-    },
     status: {
-      side: 'pop', title: 'System Status', sub: 'Services', icon: 'check', width: 300,
-      html: () => `
-        <div class="conn-row"><span>${BOTS[state.bot].name} core</span><b>OPERATIONAL</b></div>
-        <div class="conn-row"><span>Voice link</span><b>OPERATIONAL</b></div>
-        <div class="conn-row"><span>Calendar sync</span><b>OPERATIONAL</b></div>
-        <div class="conn-row"><span>Payments</span><b>OPERATIONAL</b></div>
-        <div class="conn-row"><span>Uptime</span><b>99.98%</b></div>`,
-    },
-    socials: {
-      side: 'pop', title: 'Socials', sub: 'Team Alpha', icon: 'news', width: 300,
-      html: `<p class="p-lead" style="margin-bottom:10px">Follow Team Alpha</p><div class="rows">${SOCIALS.map(([name, host, url]) => `
-        <a class="row link" href="${url}" target="_blank" rel="noopener noreferrer"><div><b>${name}</b><span>${host}</span></div><em class="tag">Open ↗</em></a>`).join('')}</div>`,
-    },
-    'connect-mobile': {
-      side: 'center', title: 'Connect Mobile', sub: 'Pair your phone', icon: 'phone',
-      html: `
-        <div class="qr-wrap">
-          <div class="qr-box"><canvas id="qrCanvas" width="25" height="25"></canvas></div>
-          <div class="code-row">
-            <input class="field" id="linkCode" type="text" readonly value="ALPHA-4821" aria-label="Link code">
-            <button class="btn primary" type="button" data-action="copy-code">${ic('copy')}Copy</button>
-          </div>
-        </div>
-        <p class="center-note">Scan the code with your phone camera, or enter the link code in the Team Alpha mobile app.</p>`,
-      mount: (root) => { const c = root.querySelector('#qrCanvas'); if (c) drawQR(c); },
-    },
-    invite: {
-      side: 'center', title: 'Invite a Friend', sub: 'Share the command center', icon: 'plus',
-      html: `
-        <p class="p-lead">Share your link. When a friend joins, you both get $25 in $BOT coin.</p>
-        <div class="code-row">
-          <input class="field" id="inviteLink" type="text" readonly value="https://teamalpha.app/join/scott-4821" aria-label="Invite link">
-          <button class="btn primary" type="button" data-action="copy-invite">${ic('copy')}Copy</button>
-        </div>
-        <p class="center-note">Your friend also gets 30 days of Alpha Pro free.</p>`,
-    },
-    'claim-coin': {
-      side: 'center', title: 'Claim $BOT Coin', sub: 'Daily reward', icon: 'coin',
-      html: () => `
-        <div class="big-stat" style="margin-bottom:6px"><b id="coinBal">${state.coin.toLocaleString('en-US')} $BOT</b></div>
-        <p class="p-lead">Daily reward: +50 $BOT. Come back every day to keep the streak.</p>
-        <dl class="kv" style="margin-bottom:14px">
-          <dt>STREAK</dt><dd>6 days</dd>
-          <dt>NEXT REWARD</dt><dd>+50 $BOT</dd>
-          <dt>RATE</dt><dd>1 $BOT = $0.042</dd>
-        </dl>
-        <div class="p-actions" style="margin-top:0">
-          <button class="btn primary" type="button" data-action="claim-daily" ${state.coinClaimed ? 'disabled' : ''}>${state.coinClaimed ? 'Claimed today ✓' : 'Claim daily reward'}</button>
-        </div>`,
+      side: 'pop', title: 'System Status', sub: 'This browser', icon: 'check', width: 300,
+      html: () => {
+        const ok = (v) => (v ? 'READY' : 'NOT AVAILABLE');
+        return `
+        <div class="conn-row"><span>WebGL core</span><b>${ok(hasWebGL())}</b></div>
+        <div class="conn-row"><span>Microphone input</span><b>${ok(!!VoiceSR)}</b></div>
+        <div class="conn-row"><span>Speech output</span><b>${ok(!!(window.speechSynthesis && window.SpeechSynthesisUtterance))}</b></div>
+        <div class="conn-row"><span>Chat storage</span><b>${ok(storageOn())}</b></div>
+        <div class="conn-row"><span>Saved chats</span><b>${state.sessions.length}</b></div>
+        <div class="conn-row"><span>AI connection</span><b>NONE</b></div>`;
+      },
     },
   };
 
@@ -1472,45 +1256,11 @@
     }
   }
 
-  function formatCall(sec) {
-    return String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
-  }
-  function startCall(name, btn) {
-    if (activeCall) return;
-    const box = $('#callBox');
-    if (!box) return;
-    activeCall = { name, sec: 0 };
-    box.hidden = false;
-    $('#callWho').textContent = name;
-    $('#callTime').textContent = '00:00';
-    clearInterval(callInt);
-    callInt = setInterval(() => {
-      if (!activeCall) return;
-      activeCall.sec++;
-      const t = $('#callTime');
-      if (t) t.textContent = formatCall(activeCall.sec);
-    }, 1000);
-    $$('#pane [data-action="call"]').forEach((b) => { b.disabled = true; });
-    orbExcite(0.3);
-    blip(980, .08, .035);
-    toast('Calling ' + name + '…');
-  }
-  function endCall() {
-    if (!activeCall) return;
-    const { name, sec } = activeCall;
-    activeCall = null;
-    clearInterval(callInt);
-    callInt = null;
-    const box = $('#callBox');
-    if (box) box.hidden = true;
-    $$('#pane [data-action="call"]').forEach((b) => { b.disabled = false; });
-    blip(540, .09, .035);
-    toast(`Call with ${name} ended · ${formatCall(sec)}`);
-  }
-
   function updateProfileName() {
     const el = $('#profileName');
     if (el) el.textContent = firstWord();
+    const ini = $('#profileIni');
+    if (ini) ini.textContent = initials();
   }
 
   const ACTIONS = {
@@ -1528,16 +1278,9 @@
       const lines = [`Yes, ${firstWord()}? I’m right here.`, 'I’m listening. Ask me anything.', `Ready when you are, ${firstWord()}.`];
       setSay(lines[Math.floor(Math.random() * lines.length)], '', 3800);
       burstString('bot');
-      burstString('top-place');
     },
     commander: (el) => { openCommanderMenu(el); blip(700, .05, .03); },
-    weather: (el) => openDialog('weather', el),
-    engine: (el) => openDialog('engine', el),
     status: (el) => openDialog('status', el),
-    socials: (el) => openDialog('socials', el),
-    'connect-mobile': (el) => openDialog('connect-mobile', el),
-    invite: (el) => openDialog('invite', el),
-    'claim-coin': (el) => openDialog('claim-coin', el),
     clock: () => {
       state.clock24 = !state.clock24;
       tickClock();
@@ -1583,66 +1326,6 @@
     'toggle-right': () => toggleSide('right'),
     profile: () => navClick('profile'),
 
-    'new-deal': () => {
-      const rows = $('#dealRows');
-      if (!rows) return;
-      const names = ['Harbor Lights Gala', 'Summit Trail Tours', 'Cedar Point Lodge'];
-      const name = names[rows.children.length % names.length];
-      rows.insertAdjacentHTML('beforeend', `<div class="row new"><div><b>${name}</b><span>Discovery call · $6,000</span></div><em class="tag">Discovery</em></div>`);
-      blip(980, .07, .035);
-      toast('New deal added to your pipeline.');
-    },
-    'draft-followup': () => {
-      state.log.push({ who: 'bot', text: 'Follow-up draft for Northwind Retreat is ready in Content Forge.', at: Date.now() });
-      blip(900, .06, .03);
-      toast('Jervus drafted a follow-up for Northwind Retreat.');
-    },
-    'toggle-campaign': (el) => {
-      const c = state.campaigns.find((x) => x.id === el.dataset.id);
-      if (!c) return;
-      c.status = c.status === 'live' ? 'paused' : 'live';
-      rerenderPane();
-      blip(720, .05, .03);
-      toast(`${c.name} is now ${c.status}.`);
-    },
-    'send-campaign': (el) => {
-      const c = state.campaigns.find((x) => x.id === el.dataset.id);
-      if (!c) return;
-      c.status = 'sent';
-      rerenderPane();
-      blip(1080, .08, .035);
-      toast('Email queued for 9:00 AM · 1,200 readers.');
-    },
-    'new-campaign': () => {
-      state.campaigns.unshift({ id: 'c' + Date.now(), name: 'Fall Foliage Tour', meta: 'Draft · 0 clicks', status: 'draft' });
-      rerenderPane();
-      blip(980, .07, .035);
-      toast('New campaign draft created.');
-    },
-    forge: (el) => {
-      const title = el.dataset.title || 'draft';
-      const row = el.closest('.row');
-      el.disabled = true;
-      el.textContent = 'Drafted ✓';
-      const tag = row && row.querySelector('.tag');
-      if (tag) { tag.textContent = 'Ready'; tag.className = 'tag green'; }
-      const meta = row && row.querySelector('span');
-      if (meta) meta.textContent = 'Draft · 680 words · ready to edit';
-      if (row) row.classList.add('new');
-      blip(1160, .09, .035);
-      orbExcite(0.35);
-      toast(`${BOTS[state.bot].name} drafted “${title}”.`);
-    },
-    personality: (el) => {
-      state.personality = el.dataset.p;
-      rerenderPane();
-      blip(820, .05, .03);
-      toast('Personality: ' + el.dataset.p.charAt(0).toUpperCase() + el.dataset.p.slice(1));
-    },
-    'clear-memory': () => {
-      blip(560, .08, .035);
-      toast(`Memory cleared. ${BOTS[state.bot].name} still remembers your name.`);
-    },
     'clear-log': () => {
       state.log = [];
       rerenderPane();
@@ -1654,38 +1337,6 @@
       if (acc) acc.classList.toggle('open');
       blip(640, .04, .025);
     },
-    rebuild: (el) => {
-      if (el.disabled) return;
-      el.disabled = true;
-      el.textContent = 'Rebuilding…';
-      const bar = $('#buildBar i'), pct = $('#buildPct'), tag = $('#buildTag');
-      if (bar) bar.style.width = '0%';
-      if (pct) pct.textContent = '0%';
-      if (tag) { tag.textContent = 'Building'; tag.className = 'tag warm'; }
-      let v = 0;
-      clearInterval(buildInt);
-      buildInt = setInterval(() => {
-        v = Math.min(100, Math.round(v + 9 + Math.random() * 17));
-        const b2 = $('#buildBar i'), p2 = $('#buildPct');
-        if (b2) b2.style.width = v + '%';
-        if (p2) p2.textContent = v + '%';
-        if (v >= 100) {
-          clearInterval(buildInt);
-          buildInt = null;
-          const btn = $('#pane [data-action="rebuild"]');
-          if (btn) { btn.disabled = false; btn.innerHTML = ic('refresh') + 'Rebuild site'; }
-          const t2 = $('#buildTag');
-          if (t2) { t2.textContent = 'Live · just now'; t2.className = 'tag green'; }
-          blip(1220, .1, .035);
-          orbExcite(0.3);
-          toast('Site republished at teamalpha.site');
-        }
-      }, 160);
-    },
-    'preview-site': () => {
-      blip(760, .05, .03);
-      toast('Preview: teamalpha.site (demo)');
-    },
     todo: (el) => {
       const i = Number(el.dataset.i);
       const t = state.todos[i];
@@ -1694,73 +1345,30 @@
       rerenderPane();
       blip(t.done ? 1040 : 620, .05, .03);
     },
-    call: (el) => startCall(el.dataset.call || 'Contact'),
-    'end-call': () => endCall(),
-    'plan-week': () => {
-      const acts = $('#pane .p-actions');
-      if (acts && !$('#pane .pill-note')) {
-        acts.insertAdjacentHTML('afterend', '<div class="pill-note">Jervus blocked 3 focus blocks: Tue 9:00, Thu 14:00, Fri 10:00.</div>');
-      }
-      blip(980, .07, .035);
-      toast('Week planned: 3 focus blocks added.');
-    },
-    'copy-email': () => copyText('scott@teamalpha.app', 'Email copied: scott@teamalpha.app'),
-    'refresh-news': () => {
-      const el = $('#newsUpd');
-      if (el) el.textContent = 'Updating…';
-      blip(760, .05, .03);
-      setTimeout(() => {
-        const e2 = $('#newsUpd');
-        if (e2) e2.textContent = 'Updated just now';
-        toast('Feed refreshed · 3 new stories');
-      }, 550);
-    },
-    'copy-code': () => copyText('ALPHA-4821', 'Link code copied. Enter it in the Team Alpha mobile app.'),
-    'copy-invite': () => copyText('https://teamalpha.app/join/scott-4821', 'Invite link copied. Send it to a friend.'),
-    'claim-daily': (el) => {
-      if (state.coinClaimed) return;
-      state.coinClaimed = true;
-      state.coin += 50;
-      const bal = $('#coinBal');
-      if (bal) bal.textContent = state.coin.toLocaleString('en-US') + ' $BOT';
-      el.disabled = true;
-      el.textContent = 'Claimed today ✓';
-      blip(1480, .12, .04);
-      orbExcite(0.5);
-      burstString('bot');
-      toast('+50 $BOT claimed. Balance: ' + state.coin.toLocaleString('en-US') + ' $BOT');
-    },
-    'check-engine': () => {
-      const lat = 28 + Math.round(Math.random() * 30);
-      const el = $('#engLat');
-      if (el) el.textContent = lat + ' ms';
-      blip(1080, .06, .03);
-      toast(`Engine is online · ${lat} ms`);
-    },
   };
 
   /* ------------------------------------------------------------------ */
   /* Ask bar + reply engine                                              */
   /* ------------------------------------------------------------------ */
+  /* Max has no AI connection. These answers only use real data on this page. */
   function replyFor(text) {
     const t = text.toLowerCase();
     const bot = BOTS[state.bot].name;
-    if (/weather|forecast|temperature|rain|sun/.test(t)) return 'It’s 85°F and hazy in Lake Shore, MN. Clear skies by evening.';
+    const noAi = 'There is no AI connection on this page, so I can’t answer that.';
+    if (/\btime\b|\bdate\b|what day/.test(t)) return `It’s ${$('#clockTime').textContent} on ${new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}.`;
     if (/\b(todo|to-do|task|tasks)s?\b/.test(t)) {
       const open = state.todos.filter((x) => !x.done);
-      return open.length ? `You have ${open.length} open task${open.length > 1 ? 's' : ''}. First: ${open[0].text}.` : 'Your to do list is clear. Nice work.';
+      return open.length ? `You have ${open.length} open task${open.length > 1 ? 's' : ''}. First: ${open[0].text}.` : 'Your to do list is empty. Add a task in the To Do List.';
     }
-    if (/revenue|business|sales|deal|money|profit/.test(t)) return 'Revenue is $12,480 this month, up 18%. Two deals need a follow-up.';
-    if (/market|campaign|social|leads?|ads?/.test(t)) return 'Your Winter Escape campaign is live with 2,400 clicks. Want a summary?';
-    if (/content|write|draft|post|reel|blog|script/.test(t)) return 'I can draft a post, email, or script. Tell me the topic and the tone.';
-    if (/coin|bot\b|token|crypto/.test(t)) return 'You have ' + state.coin.toLocaleString('en-US') + ' $BOT. Claim your daily reward from the top bar.';
-    if (/\btime\b|\bdate\b|what day/.test(t)) return `It’s ${$('#clockTime').textContent} on ${new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}.`;
-    if (/who are you|your name|what can you do|\bhelp\b/.test(t)) return `I’m ${bot}, your command center assistant. Ask me about tasks, revenue, weather, or content.`;
-    if (/hello|\bhi\b|\bhey\b|\byo\b|good morning|good evening/.test(t)) return `Hello ${firstWord()}. ${bot} is ready. What shall we work on?`;
+    if (/\b(chat|chats|history|conversation|conversations)s?\b/.test(t)) {
+      const n = state.sessions.length;
+      return n ? `You have ${n} saved chat${n > 1 ? 's' : ''} in this browser. Open the chat page to see them.` : 'You have no saved chats yet. Send a message to start one.';
+    }
+    if (/who are you|your name|what can you do|\bhelp\b/.test(t)) return `I’m ${bot}, your assistant. I can tell you the time, your open tasks, and your saved chats. ${noAi}`;
+    if (/hello|\bhi\b|\bhey\b|\byo\b|good morning|good evening/.test(t)) return `Hello ${firstWord()}. ${bot} is ready. What do you need?`;
     if (/thank/.test(t)) return `Always a pleasure, ${firstWord()}.`;
-    if (/joke/.test(t)) return 'Why did the AI go to the mountains? To reach a higher peak.';
-    if (/call|phone/.test(t)) return 'Two callbacks are due today. Open True Calling to start a call.';
-    return 'I’ve noted that. Ask me about your tasks, revenue, campaigns, weather, or content.';
+    if (/joke/.test(t)) return 'Why did the computer go to the cold room? It had too many frozen apps.';
+    return `${noAi} You can ask about the time, your tasks, or your chats.`;
   }
 
   function sendMessage(text) {
@@ -1822,7 +1430,7 @@
     try {
       const d = JSON.parse(localStorage.getItem(CHAT_KEY) || 'null');
       if (d && Array.isArray(d.sessions)) {
-        state.sessions = d.sessions.filter((s) => s && typeof s.id === 'string' && Array.isArray(s.msgs));
+        state.sessions = d.sessions.filter((s) => s && typeof s.id === 'string' && !s.id.startsWith('seed-') && Array.isArray(s.msgs));
         state.sessionId = typeof d.sessionId === 'string' ? d.sessionId : null;
       }
     } catch (err) { /* storage off */ }
@@ -1854,29 +1462,8 @@
     return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' · ' + time;
   }
 
-  /* First open: add a few sample past chats, so the history bar is not empty. */
-  function chatSeed() {
-    chatLoad();
-    if (state.sessions.length) return;
-    const samples = [
-      ['Plan my week around the lodge bookings', 3],
-      ['Write a short promo for the lake tour', 27],
-      ['Summarize the Winter Escape campaign', 52],
-    ];
-    samples.forEach(([q, hrs]) => {
-      const at = Date.now() - hrs * 3600 * 1000;
-      state.sessions.push({
-        id: 'seed-' + hrs, title: chatTitleOf(q), at,
-        msgs: [
-          { who: 'user', text: q, at },
-          { who: 'bot', text: replyFor(q), at: at + 1500 },
-        ],
-      });
-    });
-    state.sessionId = null;
-    chatSave();
-  }
-  chatSeed();
+  /* Load saved chats. Old sample chats from earlier versions are dropped. */
+  chatLoad();
 
   function coreRenderSidebar() {
     const list = coreEl.histList;
@@ -1936,7 +1523,7 @@
     const d = document.createElement('div');
     d.className = 'msg ' + who;
     const time = new Date(at || Date.now()).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-    d.innerHTML = `<div class="msg-top"><span>${who === 'user' ? 'YOU' : 'JERVUS'}</span><time>${time}</time></div><div class="msg-body"></div>`;
+    d.innerHTML = `<div class="msg-top"><span>${who === 'user' ? 'YOU' : esc(BOTS[state.bot].name.toUpperCase())}</span><time>${time}</time></div><div class="msg-body"></div>`;
     d.querySelector('.msg-body').textContent = text;
     coreEl.list.appendChild(d);
     coreScroll();
@@ -2075,7 +1662,7 @@
         coreVoiceAbort();
         coreVoiceHint();
         coreVoiceResume();
-        toast(err === 'audio-capture' ? 'No microphone found. Voice mode still plays replies aloud.' : 'Microphone is blocked. Allow it in the browser to let Jervus listen.');
+        toast(err === 'audio-capture' ? 'No microphone found. Voice mode still plays replies aloud.' : 'Microphone is blocked. Allow it in the browser to let Max listen.');
       }
     };
     rec.onend = done;
@@ -2222,7 +1809,7 @@
     const flyAnims = [];
 
     /* 1. every icon on the dashboard flies into the orb */
-    const sel = '.nav-btn, .top-pill, .meta-pill, .bot-title, .hud-weather, .hud-clock, .edge-toggle, .modes .chip, .bottom-left button, .bottom-left .signal, .brand';
+    const sel = '.nav-btn, .meta-pill, .bot-title, .hud-clock, .edge-toggle, .modes .chip, .bottom-left button, .bottom-left .signal, .brand';
     const parts = $$(sel).map((el) => {
       const r = toStageRect(el);
       return { el, r, d: Math.hypot(cx - (r.x + r.w / 2), cy - (r.y + r.h / 2)) };
